@@ -75,6 +75,7 @@ async function syncProjects() {
         homepage: p.homepage.trim(),
         html_url: p.html_url,
         updated_at: p.updated_at,
+        language: p.language ?? null,
       }))
       .sort(
         (a, b) =>

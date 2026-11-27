@@ -12,6 +12,7 @@ const currentYear = new Date().getFullYear();
       href="https://github.com/samithseu/personal-website"
       target="_blank"
       rel="noopener noreferrer"
+      aria-label="View website source code on GitHub (opens in a new tab)"
       class="prose-link"
     >
       Source

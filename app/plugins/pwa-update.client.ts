@@ -31,8 +31,14 @@ export default defineNuxtPlugin(() => {
     window.location.reload();
   });
 
-  // Query /sw.js for updates when the user returns to the tab or focuses the window
+  // Query /sw.js for updates when the user returns to the tab (throttled to min 60s)
+  let lastSwCheck = 0;
   const checkServiceWorkerUpdate = async () => {
+    const now = Date.now();
+    if (now - lastSwCheck < 60000) {
+      return;
+    }
+    lastSwCheck = now;
     try {
       const registration = await navigator.serviceWorker.getRegistration();
       if (registration) {
@@ -47,9 +53,5 @@ export default defineNuxtPlugin(() => {
     if (document.visibilityState === "visible") {
       checkServiceWorkerUpdate();
     }
-  });
-
-  window.addEventListener("focus", () => {
-    checkServiceWorkerUpdate();
   });
 });

@@ -23,10 +23,10 @@ const handleClearError = () => clearError({ redirect: "/" });
 </script>
 
 <template>
-  <div
+  <main
     class="w-full min-h-screen bg-background text-foreground flex flex-col items-center justify-center px-6 text-center"
   >
-    <div class="max-w-[400px] w-full space-y-4">
+    <div class="max-w-100 w-full space-y-4">
       <div class="font-mono text-xs uppercase tracking-wider text-muted-foreground">
         Error {{ statusCode }}
       </div>
@@ -39,9 +39,9 @@ const handleClearError = () => clearError({ redirect: "/" });
           class="prose-link text-sm cursor-pointer"
           @click="handleClearError"
         >
-          ← Return to home
+          <span aria-hidden="true">←</span> Return to home
         </button>
       </div>
     </div>
-  </div>
+  </main>
 </template>

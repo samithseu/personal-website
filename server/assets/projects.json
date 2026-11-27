@@ -1,18 +1,5 @@
 [
   {
-    "id": 982039976,
-    "name": "personal-website",
-    "description": "Personal Website",
-    "topics": [
-      "nuxtjs",
-      "project",
-      "vuejs"
-    ],
-    "homepage": "https://samith.dev",
-    "html_url": "https://github.com/samithseu/personal-website",
-    "updated_at": "2026-11-01T12:28:35Z"
-  },
-  {
     "id": 1055353297,
     "name": "ghm",
     "description": "Find GitHub-Mail by username.",
@@ -23,7 +10,8 @@
     ],
     "homepage": "https://ghm.samith.dev",
     "html_url": "https://github.com/samithseu/ghm",
-    "updated_at": "2026-10-17T05:54:30Z"
+    "updated_at": "2026-10-17T05:54:30Z",
+    "language": "Vue"
   },
   {
     "id": 1390402482,
@@ -36,7 +24,8 @@
     ],
     "homepage": "https://samithseu.github.io/websheet/",
     "html_url": "https://github.com/samithseu/websheet",
-    "updated_at": "2026-10-16T03:40:35Z"
+    "updated_at": "2026-10-16T03:40:35Z",
+    "language": "TypeScript"
   },
   {
     "id": 941068286,
@@ -48,7 +37,8 @@
     ],
     "homepage": "https://samithseu.github.io/saas-homepage/",
     "html_url": "https://github.com/samithseu/saas-homepage",
-    "updated_at": "2026-09-26T03:27:34Z"
+    "updated_at": "2026-09-26T03:27:34Z",
+    "language": "HTML"
   },
   {
     "id": 1093072332,
@@ -61,7 +51,8 @@
     ],
     "homepage": "https://tl-bot-webhook.vercel.app",
     "html_url": "https://github.com/samithseu/tl-bot-webhook",
-    "updated_at": "2026-06-19T06:03:46Z"
+    "updated_at": "2026-06-19T06:03:46Z",
+    "language": "TypeScript"
   },
   {
     "id": 1109727643,
@@ -75,7 +66,8 @@
     ],
     "homepage": "http://sosei.madebymith.site",
     "html_url": "https://github.com/samithseu/sosei",
-    "updated_at": "2026-04-24T09:15:00Z"
+    "updated_at": "2026-04-24T09:15:00Z",
+    "language": "Astro"
   },
   {
     "id": 835604800,
@@ -89,7 +81,8 @@
     ],
     "homepage": "https://samithseu.github.io/cover-maker/",
     "html_url": "https://github.com/samithseu/cover-maker",
-    "updated_at": "2026-03-28T03:47:35Z"
+    "updated_at": "2026-03-28T03:47:35Z",
+    "language": "JavaScript"
   },
   {
     "id": 1086594838,
@@ -102,7 +95,8 @@
     ],
     "homepage": "https://samithseu.github.io/edcongress-clone/",
     "html_url": "https://github.com/samithseu/edcongress-clone",
-    "updated_at": "2025-12-23T13:21:45Z"
+    "updated_at": "2025-12-23T13:21:45Z",
+    "language": "HTML"
   },
   {
     "id": 621676010,
@@ -117,6 +111,7 @@
     ],
     "homepage": "https://samithseu.github.io/landing-page/",
     "html_url": "https://github.com/samithseu/landing-page",
-    "updated_at": "2025-12-11T09:27:26Z"
+    "updated_at": "2025-12-11T09:27:26Z",
+    "language": "HTML"
   }
 ]

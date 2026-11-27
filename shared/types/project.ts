@@ -110,6 +110,7 @@ export type GitHubRepo = {
   homepage: string;
   html_url: string;
   updated_at: string;
+  language?: string | null;
 };
 
 export type ProjectItem = {
@@ -118,5 +119,6 @@ export type ProjectItem = {
   tags: string[];
   liveUrl?: string;
   sourceUrl?: string;
+  language?: string | null;
 };
 

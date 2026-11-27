@@ -38,7 +38,7 @@ export default defineCachedEventHandler(
     try {
       const response = await $fetch.raw<Project[]>(
         "https://api.github.com/users/samithseu/repos?per_page=100&sort=updated&direction=desc",
-        { headers }
+        { headers, timeout: 8000 }
       );
 
       if (response.status === 200 && Array.isArray(response._data)) {
@@ -85,6 +85,7 @@ export default defineCachedEventHandler(
           homepage: p.homepage!.trim(),
           html_url: p.html_url,
           updated_at: p.updated_at,
+          language: p.language ?? null,
         }))
         .sort(
           (a, b) =>

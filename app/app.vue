@@ -21,10 +21,16 @@ useSeoMeta({
 </script>
 
 <template>
-  <div
-    class="min-h-screen flex flex-col justify-between selection:bg-foreground/10"
-  >
-    <NuxtLoadingIndicator :throttle="150" color="hsl(var(--foreground))" />
+  <div class="min-h-screen flex flex-col justify-between">
+    <nav aria-label="Page sections" class="sr-only">
+      <ul>
+        <li><a href="#about">About</a></li>
+        <li><a href="#projects">Projects</a></li>
+        <li><a href="#skills">Technologies</a></li>
+        <li><a href="#credentials">Education & Credentials</a></li>
+        <li><a href="#contact">Contact</a></li>
+      </ul>
+    </nav>
     <main class="flex-1 w-full max-w-prefer mx-auto px-6 py-12 sm:py-20">
       <NuxtPage />
     </main>

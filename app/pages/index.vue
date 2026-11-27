@@ -38,6 +38,7 @@ const {
         tags: filteredTopics.length > 0 ? filteredTopics : ["Web"],
         liveUrl: isInternal ? "/" : p.homepage,
         sourceUrl: p.html_url,
+        language: p.language ?? null,
       };
     });
   },
@@ -46,20 +47,28 @@ const {
   },
 });
 
-// SWR Client Revalidation: Silently fetch fresh GitHub repositories on mount and tab focus
-onMounted(() => {
+// SWR Client Revalidation: Silently fetch fresh GitHub repositories on mount and tab focus (throttled to 60s)
+let lastProjectsFetch = 0;
+function safeRefreshProjects() {
+  const now = Date.now();
+  if (now - lastProjectsFetch < 60000) return;
+  lastProjectsFetch = now;
   refreshProjects();
+}
 
-  const handleVisibilityChange = () => {
-    if (document.visibilityState === "visible") {
-      refreshProjects();
-    }
-  };
+const handleVisibilityChange = () => {
+  if (document.visibilityState === "visible") {
+    safeRefreshProjects();
+  }
+};
 
+onMounted(() => {
+  safeRefreshProjects();
   document.addEventListener("visibilitychange", handleVisibilityChange);
-  onUnmounted(() => {
-    document.removeEventListener("visibilitychange", handleVisibilityChange);
-  });
+});
+
+onUnmounted(() => {
+  document.removeEventListener("visibilitychange", handleVisibilityChange);
 });
 
 const valuableCredentials = CERTIFICATES.filter((cert) => cert.featured);
@@ -154,17 +163,21 @@ async function copyEmail() {
       <div
         v-if="projects.length === 0 && status === 'pending'"
         class="divide-y divide-border"
+        aria-busy="true"
+        aria-label="Loading projects"
       >
+        <span class="sr-only" role="status">Loading projects...</span>
         <div
           v-for="i in 4"
           :key="i"
           class="py-5 first:pt-0 last:pb-0 space-y-2 animate-pulse"
+          aria-hidden="true"
         >
           <div class="flex items-baseline justify-between gap-4">
             <div class="h-4 bg-muted rounded w-36"></div>
             <div class="h-3 bg-muted rounded w-16"></div>
           </div>
-          <div class="h-3.5 bg-muted/60 rounded w-full max-w-md"></div>
+          <div class="h-4 bg-muted/60 rounded w-full max-w-md"></div>
           <div class="h-3 bg-muted/40 rounded w-28 pt-1"></div>
         </div>
       </div>
@@ -189,19 +202,29 @@ async function copyEmail() {
                     ? 'noopener noreferrer'
                     : undefined
                 "
+                :aria-label="
+                  project.liveUrl.startsWith('http')
+                    ? project.title + ' (opens in a new tab)'
+                    : project.title
+                "
                 class="hover:underline underline-offset-4 decoration-border group-hover:decoration-foreground transition-colors inline-flex items-center gap-1"
               >
                 <span>{{ project.title }}</span>
-                <span class="text-xs text-muted-foreground font-normal">↗</span>
+                <span
+                  class="text-xs text-muted-foreground font-normal"
+                  aria-hidden="true"
+                  >↗</span
+                >
               </NuxtLink>
               <span v-else>{{ project.title }}</span>
             </h3>
 
-            <div
-              class="text-xs font-mono text-muted-foreground shrink-0 capitalize"
+            <span
+              v-if="project.language || project.tags[0]"
+              class="text-xs font-mono text-muted-foreground shrink-0"
             >
-              {{ project.tags[0] }}
-            </div>
+              {{ project.language || project.tags[0] }}
+            </span>
           </div>
 
           <p class="text-xs sm:text-sm text-muted-foreground leading-relaxed">
@@ -221,6 +244,13 @@ async function copyEmail() {
                   ? 'noopener noreferrer'
                   : undefined
               "
+              :aria-label="
+                'Live demo for ' +
+                project.title +
+                (project.liveUrl.startsWith('http')
+                  ? ' (opens in a new tab)'
+                  : '')
+              "
               class="prose-link"
             >
               Live Demo
@@ -237,6 +267,9 @@ async function copyEmail() {
               :href="project.sourceUrl"
               target="_blank"
               rel="noopener noreferrer"
+              :aria-label="
+                'Source code for ' + project.title + ' (opens in a new tab)'
+              "
               class="prose-link"
             >
               Source
@@ -254,9 +287,10 @@ async function copyEmail() {
           href="https://github.com/samithseu"
           target="_blank"
           rel="noopener noreferrer"
+          aria-label="GitHub profile for samithseu (opens in a new tab)"
           class="prose-link"
         >
-          GitHub ↗
+          GitHub <span aria-hidden="true">↗</span>
         </NuxtLink>
       </div>
     </section>
@@ -269,26 +303,26 @@ async function copyEmail() {
     >
       <SectionTitle id="skills-heading">Technologies</SectionTitle>
 
-      <div class="space-y-3 text-xs sm:text-sm">
-        <div class="grid grid-cols-1 sm:grid-cols-[120px_1fr] gap-1 sm:gap-4">
+      <ul class="space-y-3 text-xs sm:text-sm list-none p-0 m-0">
+        <li class="grid grid-cols-1 sm:grid-cols-[120px_1fr] gap-1 sm:gap-4">
           <span class="font-mono text-muted-foreground">Frontend</span>
           <span class="text-foreground">
             Vue.js, Nuxt 4, React, TypeScript, Tailwind CSS, HTML5 / CSS3
           </span>
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-[120px_1fr] gap-1 sm:gap-4">
+        </li>
+        <li class="grid grid-cols-1 sm:grid-cols-[120px_1fr] gap-1 sm:gap-4">
           <span class="font-mono text-muted-foreground">Backend &amp; DB</span>
           <span class="text-foreground">
             Node.js, Laravel (PHP), REST APIs, PostgreSQL, Supabase
           </span>
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-[120px_1fr] gap-1 sm:gap-4">
+        </li>
+        <li class="grid grid-cols-1 sm:grid-cols-[120px_1fr] gap-1 sm:gap-4">
           <span class="font-mono text-muted-foreground">Platforms</span>
           <span class="text-foreground">
             Git, GitHub, Docker, Vercel, Cloudflare, Figma
           </span>
-        </div>
-      </div>
+        </li>
+      </ul>
     </section>
 
     <!-- Education & Credentials Section (supports #credentials and #certificates) -->
@@ -297,7 +331,7 @@ async function copyEmail() {
       aria-labelledby="credentials-heading"
       class="space-y-4 scroll-mt-20"
     >
-      <div id="certificates" class="scroll-mt-20" aria-hidden="true" />
+      <div id="certificates" class="scroll-mt-20" />
       <SectionTitle id="credentials-heading">
         Education &amp; Credentials
       </SectionTitle>
@@ -307,15 +341,15 @@ async function copyEmail() {
         <div class="space-y-3 pb-2 border-b border-border/40">
           <div class="flex items-start justify-between gap-4">
             <div>
-              <p class="font-medium text-foreground">
+              <h3 class="font-medium text-foreground">
                 Bachelor of Information Technology
-              </p>
+              </h3>
               <p class="text-muted-foreground">
                 Brachñāsāstra Technology Institute (BTI)
               </p>
               <p
                 v-if="showAllCredentials"
-                class="text-xs text-muted-foreground/80 mt-1"
+                class="text-xs text-muted-foreground mt-1"
               >
                 Coursework in Software Engineering, Web Development, Algorithms,
                 Database Systems &amp; Computer Networks.
@@ -329,14 +363,15 @@ async function copyEmail() {
           <!-- High School Diploma (shown when expanded) -->
           <div
             v-if="showAllCredentials"
+            id="credentials-expanded-list"
             class="flex items-start justify-between gap-4 pt-2 border-t border-border/20"
           >
             <div>
-              <p class="font-medium text-foreground">
+              <h3 class="font-medium text-foreground">
                 Baccalaureate (High School Diploma)
-              </p>
+              </h3>
               <p class="text-muted-foreground">Kampong Speu High School</p>
-              <p class="text-xs text-muted-foreground/80 mt-1">
+              <p class="text-xs text-muted-foreground mt-1">
                 MoEYS High School Diploma in Mathematics, Sciences, and Social
                 Studies.
               </p>
@@ -348,35 +383,43 @@ async function copyEmail() {
         </div>
 
         <!-- Verified Certificates List -->
-        <div class="space-y-1">
-          <NuxtLink
-            external
-            v-for="cert in displayedCredentials"
-            :key="cert.title"
-            :href="cert.url"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="flex items-baseline justify-between gap-4 py-1.5 group text-muted-foreground hover:text-foreground transition-colors"
-          >
-            <div class="flex items-baseline gap-2 min-w-0">
-              <span
-                class="text-foreground group-hover:underline underline-offset-4 decoration-border group-hover:decoration-foreground truncate"
-              >
-                {{ cert.title }}
+        <ul class="space-y-1 list-none p-0 m-0">
+          <li v-for="cert in displayedCredentials" :key="cert.title">
+            <NuxtLink
+              external
+              :href="cert.url"
+              target="_blank"
+              rel="noopener noreferrer"
+              :aria-label="
+                cert.title +
+                ' issued by ' +
+                cert.issuer +
+                ' (opens in a new tab)'
+              "
+              class="flex items-baseline justify-between gap-4 py-1.5 group text-muted-foreground hover:text-foreground transition-colors"
+            >
+              <div class="flex items-baseline gap-2 min-w-0">
+                <span
+                  class="text-foreground group-hover:underline underline-offset-4 decoration-border group-hover:decoration-foreground truncate"
+                >
+                  {{ cert.title }}
+                </span>
+                <span class="text-xs text-muted-foreground shrink-0">
+                  ({{ cert.issuer }})
+                </span>
+              </div>
+              <span class="font-mono text-xs text-muted-foreground shrink-0">
+                {{ cert.year }}
               </span>
-              <span class="text-xs text-muted-foreground shrink-0">
-                ({{ cert.issuer }})
-              </span>
-            </div>
-            <span class="font-mono text-xs text-muted-foreground shrink-0">
-              {{ cert.year }}
-            </span>
-          </NuxtLink>
-        </div>
+            </NuxtLink>
+          </li>
+        </ul>
 
         <div class="pt-2 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs">
           <button
             type="button"
+            :aria-expanded="showAllCredentials"
+            aria-controls="credentials-expanded-list"
             @click="showAllCredentials = !showAllCredentials"
             class="prose-link cursor-pointer"
           >
@@ -393,9 +436,11 @@ async function copyEmail() {
             href="https://www.credly.com/users/samithseu/badges/credly"
             target="_blank"
             rel="noopener noreferrer"
+            aria-label="View all verified skill badges on Credly (opens in a new tab)"
             class="prose-link"
           >
-            View all verified skill badges on Credly ↗
+            View all verified skill badges on Credly
+            <span aria-hidden="true">↗</span>
           </NuxtLink>
         </div>
       </div>
@@ -413,8 +458,8 @@ async function copyEmail() {
         My accounts on other platforms:
       </p>
 
-      <div class="space-y-2 text-xs sm:text-sm">
-        <div
+      <ul class="space-y-2 text-xs sm:text-sm list-none p-0 m-0">
+        <li
           v-for="contact in allContacts"
           :key="contact.name"
           class="flex items-baseline justify-between py-1 border-b border-border/40"
@@ -423,41 +468,59 @@ async function copyEmail() {
             contact.name
           }}</span>
           <div class="flex items-center gap-2">
-            <ClientOnly v-if="contact.name === 'Email'">
-              <NuxtLink
-                :href="contact.link"
-                class="prose-link"
-              >
-                {{ contact.label }}
-              </NuxtLink>
-              <template #fallback>
-                <span class="prose-link cursor-pointer">
-                  {{ contact.label.replace('@', ' [at] ') }}
-                </span>
-              </template>
-            </ClientOnly>
+            <div
+              v-if="contact.name === 'Email'"
+              class="inline-flex items-center"
+            >
+              <ClientOnly>
+                <NuxtLink
+                  :href="contact.link"
+                  class="prose-link"
+                  aria-label="Send email to contact@samith.dev"
+                >
+                  {{ contact.label }}
+                </NuxtLink>
+                <template #fallback>
+                  <span class="prose-link select-all">
+                    {{ contact.label.replace("@", " [at] ") }}
+                  </span>
+                </template>
+              </ClientOnly>
+            </div>
             <NuxtLink
               v-else
               :href="contact.link"
               :external="contact.external"
               :target="contact.external ? '_blank' : undefined"
               :rel="contact.external ? 'noopener noreferrer' : undefined"
+              :aria-label="
+                contact.name +
+                ': ' +
+                contact.label +
+                (contact.external ? ' (opens in a new tab)' : '')
+              "
               class="prose-link"
             >
-              {{ contact.label }}
-              <span v-if="contact.external" class="text-xs">↗</span>
+              <span>{{ contact.label }}</span>
+              <span v-if="contact.external" class="text-xs" aria-hidden="true"
+                >↗</span
+              >
             </NuxtLink>
             <button
               v-if="contact.name === 'Email'"
               type="button"
               @click="copyEmail"
-              class="text-[11px] font-mono px-1.5 py-0.5 rounded border border-border text-muted-foreground hover:text-foreground hover:border-foreground/40 transition-colors cursor-pointer"
+              aria-label="Copy contact@samith.dev email address to clipboard"
+              class="text-[11px] font-mono w-14 text-center py-0.5 rounded border border-border text-muted-foreground hover:text-foreground hover:border-foreground/40 transition-colors cursor-pointer"
             >
               {{ copiedEmail ? "copied!" : "copy" }}
             </button>
+            <span class="sr-only" role="status" aria-live="polite">
+              {{ copiedEmail ? "Email address copied to clipboard" : "" }}
+            </span>
           </div>
-        </div>
-      </div>
+        </li>
+      </ul>
     </section>
   </div>
 </template>

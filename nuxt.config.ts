@@ -82,10 +82,11 @@ export default defineNuxtConfig({
     "/svg/**": {
       redirect: { to: "/logos/**", statusCode: 301 },
     },
-    "/certs/**": longLivedAssetRule,
+    "/certs/**": staticAssetRule,
     "/about-picture.jpg": staticAssetRule,
     "/favicon.svg": staticAssetRule,
     "/favicon.ico": staticAssetRule,
+    "/apple-touch-icon.png": staticAssetRule,
     "/sw.js": {
       headers: { "cache-control": "no-cache, no-store, must-revalidate" },
     },
@@ -96,7 +97,7 @@ export default defineNuxtConfig({
         "cache-control": "public, max-age=3600, s-maxage=86400",
       },
     },
-    "/llms.txt": { redirect: "/llm.txt" },
+    "/llms.txt": { redirect: { to: "/llm.txt", statusCode: 301 } },
 
     // social media
     "/github": { redirect: "https://github.com/samithseu" },
@@ -148,7 +149,7 @@ export default defineNuxtConfig({
       {
         name: "Inter",
         styles: ["normal"],
-        weights: [400, 500, 600],
+        weights: [400],
         subsets: ["latin"],
         preload: true,
         display: "swap",
@@ -156,9 +157,9 @@ export default defineNuxtConfig({
       {
         name: "Geist Mono",
         styles: ["normal"],
-        weights: [400, 500],
+        weights: [400, 500, 600],
         subsets: ["latin"],
-        preload: false,
+        preload: true,
         global: true,
         display: "swap",
       },
@@ -174,7 +175,7 @@ export default defineNuxtConfig({
     workbox: {
       navigateFallback: null,
       navigationPreload: true,
-      globPatterns: ["**/*.{js,css,png,jpg,jpeg,svg,ico,webp,woff2}"],
+      globPatterns: ["**/*.{js,css,woff2}"],
       maximumFileSizeToCacheInBytes: 4000000,
       cleanupOutdatedCaches: true,
       clientsClaim: true,
