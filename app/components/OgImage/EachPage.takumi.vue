@@ -21,12 +21,14 @@ const props = withDefaults(
     <div
       class="flex items-center justify-between text-zinc-500 font-mono text-xl"
     >
-      <span>samith.dev</span>
-      <span>Web Developer</span>
+      <span class="w-auto">samith.dev</span>
+      <span class="w-auto">Web Developer</span>
     </div>
 
     <div class="w-full py-12">
-      <h1 class="text-7xl font-bold tracking-tight text-white leading-tight">
+      <h1
+        class="text-7xl font-semibold tracking-tight text-white leading-tight"
+      >
         {{ title || "Samith Seu" }}
       </h1>
     </div>
