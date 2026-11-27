@@ -98,7 +98,7 @@ async function copyEmail() {
     <!-- Header / Hero -->
     <Header />
 
-    <!-- About Section (Summarized, preserving original meaning) -->
+    <!-- About Section -->
     <section
       id="about"
       aria-labelledby="about-heading"
@@ -151,9 +151,10 @@ async function copyEmail() {
         <div class="flex-1">
           <SectionTitle id="projects-heading">Projects</SectionTitle>
         </div>
+        <!-- Project count — hairline pill badge -->
         <span
           v-if="projects.length > 0"
-          class="text-xs text-muted-foreground font-mono"
+          class="ui-badge"
         >
           {{ projects.length }} projects
         </span>
@@ -162,7 +163,7 @@ async function copyEmail() {
       <!-- Loading skeleton when projects are pending and empty -->
       <div
         v-if="projects.length === 0 && status === 'pending'"
-        class="divide-y divide-border"
+        class="divide-y divide-line"
         aria-busy="true"
         aria-label="Loading projects"
       >
@@ -174,15 +175,16 @@ async function copyEmail() {
           aria-hidden="true"
         >
           <div class="flex items-baseline justify-between gap-4">
-            <div class="h-4 bg-muted rounded w-36"></div>
-            <div class="h-3 bg-muted rounded w-16"></div>
+            <div class="h-4 bg-fill rounded w-36"></div>
+            <div class="h-3 bg-fill rounded w-16"></div>
           </div>
-          <div class="h-4 bg-muted/60 rounded w-full max-w-md"></div>
-          <div class="h-3 bg-muted/40 rounded w-28 pt-1"></div>
+          <div class="h-4 bg-fill/60 rounded w-full max-w-md"></div>
+          <div class="h-3 bg-fill/40 rounded w-28 pt-1"></div>
         </div>
       </div>
 
-      <div v-else-if="projects.length > 0" class="divide-y divide-border">
+      <!-- Project list — crisp 1px hairline dividers -->
+      <div v-else-if="projects.length > 0" class="divide-y divide-line">
         <article
           v-for="project in projects"
           :key="project.title"
@@ -207,7 +209,7 @@ async function copyEmail() {
                     ? project.title + ' (opens in a new tab)'
                     : project.title
                 "
-                class="hover:underline underline-offset-4 decoration-border group-hover:decoration-foreground transition-colors inline-flex items-center gap-1"
+                class="prose-link inline-flex items-center gap-1"
               >
                 <span>{{ project.title }}</span>
                 <span
@@ -219,9 +221,10 @@ async function copyEmail() {
               <span v-else>{{ project.title }}</span>
             </h3>
 
+            <!-- Language / tag — hairline pill badge -->
             <span
               v-if="project.language || project.tags[0]"
-              class="text-xs font-mono text-muted-foreground shrink-0"
+              class="ui-badge shrink-0"
             >
               {{ project.language || project.tags[0] }}
             </span>
@@ -257,7 +260,7 @@ async function copyEmail() {
             </NuxtLink>
             <span
               v-if="project.liveUrl && project.sourceUrl"
-              class="text-border"
+              class="text-muted-foreground"
               aria-hidden="true"
               >&middot;</span
             >
@@ -338,7 +341,7 @@ async function copyEmail() {
 
       <div class="space-y-3.5 text-xs sm:text-sm">
         <!-- Education -->
-        <div class="space-y-3 pb-2 border-b border-border/40">
+        <div class="space-y-3 pb-2 border-b border-line/60">
           <div class="flex items-start justify-between gap-4">
             <div>
               <h3 class="font-medium text-foreground">
@@ -364,7 +367,7 @@ async function copyEmail() {
           <div
             v-if="showAllCredentials"
             id="credentials-expanded-list"
-            class="flex items-start justify-between gap-4 pt-2 border-t border-border/20"
+            class="flex items-start justify-between gap-4 pt-2 border-t border-line/40"
           >
             <div>
               <h3 class="font-medium text-foreground">
@@ -382,9 +385,13 @@ async function copyEmail() {
           </div>
         </div>
 
-        <!-- Verified Certificates List -->
-        <ul class="space-y-1 list-none p-0 m-0">
-          <li v-for="cert in displayedCredentials" :key="cert.title">
+        <!-- Verified Certificates List — hairline 1px row dividers -->
+        <ul class="space-y-0 list-none p-0 m-0">
+          <li
+            v-for="cert in displayedCredentials"
+            :key="cert.title"
+            class="border-b border-line/40 last:border-b-0"
+          >
             <NuxtLink
               external
               :href="cert.url"
@@ -400,7 +407,7 @@ async function copyEmail() {
             >
               <div class="flex items-baseline gap-2 min-w-0">
                 <span
-                  class="text-foreground group-hover:underline underline-offset-4 decoration-border group-hover:decoration-foreground truncate"
+                  class="text-foreground prose-link truncate"
                 >
                   {{ cert.title }}
                 </span>
@@ -415,22 +422,23 @@ async function copyEmail() {
           </li>
         </ul>
 
+        <!-- Disclosure toggle — tactile secondary button + Credly link -->
         <div class="pt-2 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs">
+          <!-- Tactile secondary sm button with bevel physics -->
           <button
             type="button"
             :aria-expanded="showAllCredentials"
             aria-controls="credentials-expanded-list"
             @click="showAllCredentials = !showAllCredentials"
-            class="prose-link cursor-pointer"
+            class="ui-btn-secondary ui-btn-sm"
           >
             <template v-if="showAllCredentials">
               Show fewer credentials
             </template>
             <template v-else>
-              Show full education & credentials ({{ totalCredentials }})
+              Show full education &amp; credentials ({{ totalCredentials }})
             </template>
           </button>
-          <span class="text-border" aria-hidden="true">&middot;</span>
           <NuxtLink
             external
             href="https://www.credly.com/users/samithseu/badges/credly"
@@ -439,7 +447,7 @@ async function copyEmail() {
             aria-label="View all verified skill badges on Credly (opens in a new tab)"
             class="prose-link"
           >
-            View all verified skill badges on Credly
+            View all on Credly
             <span aria-hidden="true">↗</span>
           </NuxtLink>
         </div>
@@ -458,11 +466,11 @@ async function copyEmail() {
         My accounts on other platforms:
       </p>
 
-      <ul class="space-y-2 text-xs sm:text-sm list-none p-0 m-0">
+      <ul class="space-y-0 text-xs sm:text-sm list-none p-0 m-0">
         <li
           v-for="contact in allContacts"
           :key="contact.name"
-          class="flex items-baseline justify-between py-1 border-b border-border/40"
+          class="flex items-center justify-between py-2 border-b border-line/50 last:border-b-0"
         >
           <span class="text-muted-foreground font-mono">{{
             contact.name
@@ -506,12 +514,14 @@ async function copyEmail() {
                 >↗</span
               >
             </NuxtLink>
+            <!-- Tactile email copy button with bevel physics and success feedback -->
             <button
               v-if="contact.name === 'Email'"
               type="button"
               @click="copyEmail"
               aria-label="Copy contact@samith.dev email address to clipboard"
-              class="text-[11px] font-mono w-14 text-center py-0.5 rounded border border-border text-muted-foreground hover:text-foreground hover:border-foreground/40 transition-colors cursor-pointer"
+              class="ui-btn-secondary ui-btn-sm font-mono min-w-14 text-center"
+              :class="copiedEmail ? 'text-success-ink border-success' : ''"
             >
               {{ copiedEmail ? "copied!" : "copy" }}
             </button>

@@ -24,19 +24,21 @@ const handleClearError = () => clearError({ redirect: "/" });
 
 <template>
   <main
-    class="w-full min-h-screen bg-background text-foreground flex flex-col items-center justify-center px-6 text-center"
+    class="w-full min-h-screen bg-paper text-foreground flex flex-col items-center justify-center px-6 text-center"
   >
     <div class="max-w-100 w-full space-y-4">
-      <div class="font-mono text-xs uppercase tracking-wider text-muted-foreground">
+      <!-- Error code — mono eyebrow style -->
+      <div class="ui-eyebrow">
         Error {{ statusCode }}
       </div>
-      <h1 class="text-xl sm:text-2xl font-semibold tracking-tight text-foreground">
+      <h1 class="text-xl sm:text-2xl font-medium tracking-tight text-foreground">
         {{ statusMessage }}
       </h1>
-      <div class="pt-4">
+      <div class="pt-4 flex justify-center">
+        <!-- Tactile secondary button — same bevel physics as other triggers -->
         <button
           type="button"
-          class="prose-link text-sm cursor-pointer"
+          class="ui-btn-secondary"
           @click="handleClearError"
         >
           <span aria-hidden="true">←</span> Return to home

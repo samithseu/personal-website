@@ -21,7 +21,7 @@ useSeoMeta({
 </script>
 
 <template>
-  <div class="min-h-screen flex flex-col justify-between">
+  <div class="min-h-screen flex flex-col justify-between ui-sheet-dots">
     <nav aria-label="Page sections" class="sr-only">
       <ul>
         <li><a href="#about">About</a></li>

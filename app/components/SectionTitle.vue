@@ -5,8 +5,7 @@ withDefaults(
     classNames?: string;
   }>(),
   {
-    classNames:
-      "text-xs font-mono font-medium uppercase tracking-wider text-muted-foreground",
+    classNames: "ui-eyebrow",
   },
 );
 </script>

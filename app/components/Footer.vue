@@ -4,7 +4,7 @@ const currentYear = new Date().getFullYear();
 
 <template>
   <footer
-    class="w-full max-w-prefer mx-auto px-6 py-12 text-xs text-muted-foreground border-t border-border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3"
+    class="w-full max-w-prefer mx-auto px-6 py-12 text-xs text-muted-foreground border-t border-line flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3"
   >
     <p>&copy; {{ currentYear }} Samith Seu</p>
     <NuxtLink

@@ -8,7 +8,7 @@
     <div class="space-y-1">
       <h1
         id="website-header"
-        class="text-2xl sm:text-3xl font-semibold tracking-tight text-foreground font-mono"
+        class="text-2xl sm:text-3xl font-medium tracking-tight text-foreground font-mono"
       >
         Samith Seu
       </h1>

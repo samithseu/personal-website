@@ -155,6 +155,14 @@ export default defineNuxtConfig({
         display: "swap",
       },
       {
+        name: "Geist",
+        styles: ["normal"],
+        weights: [400, 500, 600],
+        subsets: ["latin"],
+        preload: true,
+        display: "swap",
+      },
+      {
         name: "Geist Mono",
         styles: ["normal"],
         weights: [400, 500, 600],
