@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 useSeo({
   title: "Samith Seu — Web Developer",
+  ogTitle: "Samith Seu - Website",
   description:
     "Web Developer specializing in crafting responsive, performant, and user-friendly web interfaces.",
   noPrefix: true,

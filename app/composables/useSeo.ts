@@ -4,6 +4,7 @@ export interface SeoProps {
   title: string;
   description: string;
   noPrefix?: boolean;
+  ogTitle?: string;
   ogHeadline?: string;
   ogImage?: boolean;
   ogImageUrl?: string;
@@ -52,6 +53,7 @@ export const useSeo = ({
   title,
   description,
   noPrefix = false,
+  ogTitle,
   ogHeadline = "Web Developer",
   ogImage = true,
   ogImageUrl,
@@ -176,8 +178,7 @@ export const useSeo = ({
       "EachPage.takumi",
       {
         headline: ogHeadline,
-        title: fullTitle,
-        desc: description,
+        title: ogTitle || fullTitle,
       },
       {
         width: 1200,
