@@ -2,6 +2,9 @@
 @import "./tokens.css";
 @import "./elements.css";
 
+/* Exclude build-time Takumi OG template from CSS utility scanning */
+@source not "../../components/OgImage";
+
 /* ─── Tailwind v4 @theme inline bridge ───────────────────────────── */
 /* @theme inline lets CSS custom properties resolve at runtime,       */
 /* which is required for zero-JS @media (prefers-color-scheme: dark)  */
@@ -10,34 +13,21 @@
 @theme inline {
   /* Tactile design-system surface tokens */
   --color-paper: var(--paper);
-  --color-card: var(--card);
   --color-surface: var(--surface);
   --color-fill: var(--fill);
   --color-line: var(--line);
   --color-edge: var(--edge);
-  --color-rule: var(--rule);
 
   /* Ink tokens */
   --color-ink: var(--ink);
   --color-ink-soft: var(--ink-soft);
   --color-muted-token: var(--muted);
 
-  /* Accent */
-  --color-accent: var(--accent);
-
   /* Semantic status */
   --color-success: var(--success);
   --color-success-ink: var(--success-ink);
-  --color-success-tint: var(--success-tint);
-  --color-warning: var(--warning);
-  --color-warning-ink: var(--warning-ink);
-  --color-info: var(--info);
-  --color-danger: var(--danger);
-  --color-danger-ink: var(--danger-ink);
-  --color-danger-tint: var(--danger-tint);
 
   /* Backward-compatible aliases so existing utility classes keep working */
-  /* (text-foreground, bg-background, border-border, text-muted-foreground) */
   --color-background: var(--paper);
   --color-foreground: var(--ink);
   --color-border: var(--line);
@@ -49,8 +39,6 @@
   --color-primary-foreground: var(--paper);
   --color-secondary: var(--surface);
   --color-secondary-foreground: var(--ink);
-  --color-destructive: var(--danger);
-  --color-destructive-foreground: var(--paper);
 
   /* Font stacks — resolved through ui-font-* intermediate variables in tokens.css
      to prevent circular --font-sans: var(--font-sans) loops in Tailwind v4 */
@@ -58,88 +46,41 @@
   --font-mono: var(--ui-font-mono);
   --default-font-family: var(--ui-font-sans);
 
-  /* Radii — forwarded from token file */
-  --radius-xs: var(--radius-xs);
-  --radius-sm: var(--radius-sm);
-  --radius-md: var(--radius-md);
-  --radius-lg: var(--radius-lg);
-  --radius-xl: var(--radius-xl);
-  --radius-2xl: var(--radius-2xl);
-
-  /* Easing curves */
-  --ease-settle: var(--ease-settle);
-  --ease-spring: var(--ease-spring);
-
   /* Layout bounds — preserved exactly from prior config */
   --spacing-prefer: 40rem;
   --breakpoint-prefer: 40rem;
 }
 
-/* ─── Custom utilities ────────────────────────────────────────────── */
+/* ─── Global base styles ──────────────────────────────────────────── */
 
-@utility scroll-gutter-stable {
-  scrollbar-gutter: stable;
-}
-@utility scroll-width-thin {
-  scrollbar-width: thin;
-}
-@utility no-scrollbar {
-  -ms-overflow-style: none;
-  scrollbar-width: none;
-  &::-webkit-scrollbar {
-    display: none;
+@layer base {
+  html {
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+    scrollbar-width: thin;
+    scroll-behavior: smooth;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    min-height: 100svh;
+    background-color: var(--paper);
+    color: var(--ink);
+    font-family: var(--ui-font-sans);
+    font-synthesis-weight: none;
+    text-rendering: optimizeLegibility;
+  }
+
+  button:not(:disabled):not([aria-disabled="true"]),
+  [role="button"]:not([aria-disabled="true"]),
+  summary {
+    cursor: pointer;
   }
 }
 
-/* ─── Global base styles ──────────────────────────────────────────── */
-
-html {
-  overflow-y: auto;
-  scrollbar-gutter: stable;
-  scrollbar-width: thin;
-  scroll-behavior: smooth;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  line-height: 1.5;
-}
-
-body {
-  margin: 0;
-  min-height: 100svh;
-  background-color: var(--paper);
-  color: var(--ink);
-  font-family: var(--ui-font-sans);
-  font-synthesis-weight: none;
-  text-rendering: optimizeLegibility;
-}
-
-/* Reset link decoration — handled per-element with .ui-link / .prose-link */
-a {
-  text-decoration: none;
-}
-
-/* Form controls inherit font */
-button,
-input,
-select,
-optgroup,
-textarea {
-  font: inherit;
-  font-feature-settings: inherit;
-  font-variation-settings: inherit;
-  letter-spacing: inherit;
-  color: inherit;
-  margin: 0;
-}
-
-button:not(:disabled):not([aria-disabled="true"]),
-[role="button"]:not([aria-disabled="true"]) {
-  cursor: pointer;
-}
-
-/* ─── Prose link (backward-compat alias for .ui-link) ─────────────── */
-/* Keeps existing prose-link classes working without touching templates */
+/* ─── Prose link ──────────────────────────────────────────────────── */
 
 .prose-link {
   color: var(--ink);
@@ -212,13 +153,6 @@ button:not(:disabled):not([aria-disabled="true"]),
   ::view-transition-new(root) {
     animation: 200ms cubic-bezier(0, 0, 0.2, 1) 20ms both vt-fade-in;
   }
-}
-
-/* Theme view transition — disable cross-fades during class-driven toggle */
-.theme-switching :not(.theme-turn),
-.theme-switching::before,
-.theme-switching::after {
-  transition: none !important;
 }
 
 @keyframes vt-fade-out {

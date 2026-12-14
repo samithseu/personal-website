@@ -1,7 +1,6 @@
 <template>
   <header
     id="intro"
-    role="banner"
     aria-labelledby="website-header"
     class="space-y-4 scroll-mt-20"
   >

@@ -25,6 +25,3 @@ logs
 !.env.example
 .env*
 
-# PWA generated assets
-public/sw.js
-public/workbox-*.js

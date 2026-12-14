@@ -13,10 +13,12 @@ const statusMessage = computed(
     "An unexpected error occurred",
 );
 
-useSeo({
-  title: `Error ${statusCode.value}`,
-  description: statusMessage.value,
-  noPrefix: true,
+useRobotsRule("noindex, nofollow");
+
+useSeoMeta({
+  title: () => `Error ${statusCode.value} — Samith Seu`,
+  description: () => statusMessage.value,
+  robots: "noindex, nofollow",
 });
 
 const handleClearError = () => clearError({ redirect: "/" });
@@ -27,15 +29,13 @@ const handleClearError = () => clearError({ redirect: "/" });
     class="w-full min-h-screen bg-paper text-foreground flex flex-col items-center justify-center px-6 text-center"
   >
     <div class="max-w-100 w-full space-y-4">
-      <!-- Error code — mono eyebrow style -->
-      <div class="ui-eyebrow">
+      <p class="ui-eyebrow m-0">
         Error {{ statusCode }}
-      </div>
+      </p>
       <h1 class="text-xl sm:text-2xl font-medium tracking-tight text-foreground">
         {{ statusMessage }}
       </h1>
       <div class="pt-4 flex justify-center">
-        <!-- Tactile secondary button — same bevel physics as other triggers -->
         <button
           type="button"
           class="ui-btn-secondary"

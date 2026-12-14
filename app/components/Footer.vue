@@ -6,9 +6,10 @@ const currentYear = new Date().getFullYear();
   <footer
     class="w-full max-w-prefer mx-auto px-6 py-12 text-xs text-muted-foreground border-t border-line flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3"
   >
-    <p>&copy; {{ currentYear }} Samith Seu</p>
-    <NuxtLink
-      external
+    <p>
+      &copy; <time :datetime="String(currentYear)">{{ currentYear }}</time> Samith Seu
+    </p>
+    <a
       href="https://github.com/samithseu/personal-website"
       target="_blank"
       rel="noopener noreferrer"
@@ -16,6 +17,6 @@ const currentYear = new Date().getFullYear();
       class="prose-link"
     >
       Source
-    </NuxtLink>
+    </a>
   </footer>
 </template>

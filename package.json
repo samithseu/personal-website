@@ -8,29 +8,27 @@
     "clean": "nuxt cleanup && rm -rf ./node_modules/.cache",
     "clean:all": "nuxt cleanup && rm -rf ./node_modules/ ./.output ./.vercel",
     "dev": "nuxt cleanup && nuxt dev --no-tui",
-    "dev:host": "nuxt dev --host",
+    "dev:host": "nuxt cleanup && nuxt dev --host",
     "generate": "pnpm sync:projects && nuxt generate",
-    "preview": "NITRO_PRESET=node-server nuxt build && node .output/server/index.mjs",
+    "preview": "pnpm sync:projects && NITRO_PRESET=node-server nuxt build && node .output/server/index.mjs",
     "preview:vercel": "vercel deploy --prebuilt",
     "pwa:icons": "node scripts/generate-pwa-icons.mjs",
     "typecheck": "nuxt typecheck",
     "postinstall": "nuxt prepare"
   },
   "dependencies": {
-    "@nuxt/fonts": "^1.2.1",
-    "@nuxtjs/seo": "^6.1.0",
-    "@takumi-rs/core": "^2.22.1",
-    "nuxt": "^4.7.0",
-    "nuxt-og-image": "^7.2.1",
-    "vue": "^3.5.46"
+    "@nuxt/fonts": "^1.2.2",
+    "@nuxtjs/seo": "^6.2.0",
+    "nuxt": "^4.7.1",
+    "vue": "^3.5.47"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.5",
-    "@vite-pwa/nuxt": "^1.1.1",
-    "nuxtseo-devtools-host": "^1.0.3",
-    "sharp": "^0.35.5",
+    "@takumi-rs/core": "^2.23.2",
+    "nuxtseo-devtools-host": "^1.0.4",
+    "sharp": "^0.35.6",
     "tailwindcss": "^4.3.5",
-    "vue-tsc": "^3.3.14"
+    "vue-tsc": "^3.4.1"
   },
   "packageManager": "pnpm@11.29.0+sha512.d913f9b37cd5fe6780052e809774edabb7bdcf69a6e6d9b8fd3b38bc052fa8a7d891b6c201a38fb504a07ffce2e5e8c262ef54fb8f57db62f22d353a30bc8a96"
 }

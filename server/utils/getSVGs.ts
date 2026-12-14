@@ -4,7 +4,7 @@ const toUtf8String = (data: unknown): string | null => {
   if (data instanceof Uint8Array || ArrayBuffer.isView(data)) {
     return new TextDecoder().decode(data);
   }
-  return String(data);
+  return null;
 };
 
 const svgCache = new Map<string, string>();
@@ -15,23 +15,9 @@ export const getStoredSVG = async (
   const cached = svgCache.get(filename);
   if (cached) return cached;
 
-  // read directly from nitro storage
   try {
-    const fromSvg = await useStorage("assets:svg").getItem(filename);
-    const text = toUtf8String(fromSvg);
-    if (text) {
-      svgCache.set(filename, text);
-      return text;
-    }
-  } catch {
-    // Ignore storage lookup error and try fallback
-  }
-
-  try {
-    const fromServer = await useStorage("assets:server").getItem(
-      `svg/${filename}`,
-    );
-    const text = toUtf8String(fromServer);
+    const raw = await useStorage("assets:svg").getItem(filename);
+    const text = toUtf8String(raw);
     if (text) {
       svgCache.set(filename, text);
       return text;
@@ -42,6 +28,3 @@ export const getStoredSVG = async (
 
   return null;
 };
-
-// Backwards-compatibility alias
-export const getSVG = getStoredSVG;

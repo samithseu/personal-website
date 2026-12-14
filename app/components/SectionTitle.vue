@@ -1,17 +1,11 @@
 <script lang="ts" setup>
-withDefaults(
-  defineProps<{
-    id: string;
-    classNames?: string;
-  }>(),
-  {
-    classNames: "ui-eyebrow",
-  },
-);
+defineProps<{
+  id: string;
+}>();
 </script>
 
 <template>
-  <h2 :id="id" :class="classNames">
+  <h2 :id="id" class="ui-eyebrow">
     <slot />
   </h2>
 </template>

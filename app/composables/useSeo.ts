@@ -1,9 +1,4 @@
-export type CustomOGImageProps = {
-  headline?: string;
-  title?: string;
-  desc?: string;
-  v?: string | number;
-};
+import type { ProjectItem } from "#shared/types/project";
 
 export interface SeoProps {
   title: string;
@@ -15,89 +10,41 @@ export interface SeoProps {
   pageType?: "WebPage" | "AboutPage" | "CollectionPage" | "ProfilePage";
 }
 
-function createPersonNode(siteUrl: string) {
-  return definePerson({
-    "@id": `${siteUrl}/#person`,
-    "@type": "Person",
-    url: siteUrl,
-    name: "Samith Seu",
-    givenName: "Samith",
-    familyName: "Seu",
-    jobTitle: "Web Developer",
-    description:
-      "Web Developer specializing in crafting responsive, performant, and user-friendly web interfaces and applications using modern technologies including Vue, Nuxt, React, TypeScript, and Tailwind CSS.",
-    image: `${siteUrl}/about-picture.jpg`,
-    email: "mailto:contact@samith.dev",
-    alternateName: [
-      "Seu Samith",
-      "Samith Seu",
-      "samithseu",
-      "seusamith",
-      "seumith",
-      "ស៊ឺ សាមីត",
-    ],
-    address: {
-      "@type": "PostalAddress",
-      addressLocality: "Chbar Mon",
-      addressRegion: "Kampong Speu",
-      addressCountry: "KH",
-    },
-    alumniOf: [
-      {
-        "@type": "EducationalOrganization",
-        name: "Brachñāsāstra Technology Institute",
-        alternateName: "BTI",
-        url: "https://www.facebook.com/brachnasastraBTI/",
-      },
-      {
-        "@type": "EducationalOrganization",
-        name: "Kampong Speu High School",
-        url: "https://maps.app.goo.gl/v2CP1f6JuUVK6pUm8",
-      },
-    ],
-    knowsAbout: [
-      "Vue.js",
-      "Nuxt.js",
-      "React.js",
-      "Astro",
-      "TypeScript",
-      "JavaScript",
-      "Tailwind CSS",
-      "Node.js",
-      "Laravel",
-      "REST API Design",
-      "SQL",
-      "PostgreSQL",
-      "Supabase",
-      "Git",
-      "Docker",
-      "Figma",
-      "Frontend Engineering",
-      "Web Development",
-    ],
-    knowsLanguage: ["en", "km"],
-    sameAs: [
-      "https://github.com/samithseu",
-      "https://linkedin.com/in/samithseu/",
-      "https://x.com/seumith",
-      "https://t.me/samithseu",
-      "https://resume.samith.dev",
-    ],
-  } as any);
+const SITE_CREATED_ISO = "2025-05-12T00:00:00.000Z";
+const SITE_MODIFIED_ISO = "2026-12-15T00:00:00.000Z";
+
+/**
+ * Resolve normalized canonical site origin without trailing slashes.
+ */
+export function getSiteUrl(): string {
+  const siteConfig = useSiteConfig();
+  const raw = siteConfig.url || "https://samith.dev";
+  return raw.replace(/\/+$/, "");
 }
 
-function createWebsiteNode(siteUrl: string, inLanguage: string) {
-  return defineWebSite({
-    "@id": `${siteUrl}/#website`,
-    "@type": "WebSite",
-    name: "Samith Seu - Website",
-    description:
-      "Welcome to my digital space. Explore my work, read the blog, and learn about my journey as a developer.",
-    url: siteUrl,
-    inLanguage,
-    publisher: { "@id": `${siteUrl}/#person` },
-    author: { "@id": `${siteUrl}/#person` },
-    datePublished: "2025-05-12T00:00:00.000Z",
+export function createProjectsSchemaNode(
+  projects: ProjectItem[],
+  siteUrl: string,
+) {
+  const personId = `${siteUrl}/#person`;
+  return defineItemList({
+    "@id": `${siteUrl}/#projects`,
+    name: "Selected Web Development Projects",
+    numberOfItems: projects.length,
+    itemListElement: projects.map((project, index) => ({
+      "@type": "ListItem",
+      position: index + 1,
+      item: {
+        "@type": "SoftwareSourceCode",
+        name: project.title,
+        description: project.description || undefined,
+        url: project.isExternal ? project.liveUrl : `${siteUrl}/`,
+        codeRepository: project.sourceUrl || undefined,
+        programmingLanguage: project.language || undefined,
+        keywords: project.tags,
+        author: { "@id": personId },
+      },
+    })),
   });
 }
 
@@ -105,15 +52,12 @@ export const useSeo = ({
   title,
   description,
   noPrefix = false,
-  ogHeadline = "personal website",
+  ogHeadline = "Web Developer",
   ogImage = true,
   ogImageUrl,
   pageType,
 }: SeoProps) => {
-  const config = useRuntimeConfig();
-  const siteUrl = (config.public.site?.url ||
-    config.public.siteUrl ||
-    "https://samith.dev") as string;
+  const siteUrl = getSiteUrl();
   const inLanguage = "en-US";
   const route = useRoute();
   const canonicalUrl =
@@ -122,85 +66,124 @@ export const useSeo = ({
   const fullTitle =
     noPrefix || title.startsWith("Samith Seu")
       ? title
-      : `Samith Seu - ${title}`;
+      : `Samith Seu — ${title}`;
 
   const personId = `${siteUrl}/#person`;
   const websiteId = `${siteUrl}/#website`;
   const webpageId = `${canonicalUrl}#webpage`;
   const breadcrumbId = `${canonicalUrl}#breadcrumb`;
+  const isHomePage = route.path === "/";
+  const resolvedPageType = pageType || (isHomePage ? "ProfilePage" : "WebPage");
 
-  const resolvedPageType =
-    pageType || (route.path === "/" ? "ProfilePage" : "WebPage");
+  if (import.meta.server) {
+    const graphNodes: Parameters<typeof useSchemaOrg>[0] = [
+      defineWebPage({
+        "@id": webpageId,
+        "@type": resolvedPageType,
+        url: canonicalUrl,
+        name: fullTitle,
+        description,
+        author: { "@id": personId },
+        inLanguage,
+        isPartOf: { "@id": websiteId },
+        dateCreated: SITE_CREATED_ISO,
+        dateModified: SITE_MODIFIED_ISO,
+        primaryImageOfPage: { "@id": `${siteUrl}/#portrait` },
+        ...(resolvedPageType === "ProfilePage" ||
+        resolvedPageType === "AboutPage"
+          ? { mainEntity: { "@id": personId } }
+          : {}),
+        ...(!isHomePage ? { breadcrumb: { "@id": breadcrumbId } } : {}),
+      }),
+    ];
 
-  useSchemaOrg([
-    createPersonNode(siteUrl),
-    createWebsiteNode(siteUrl, inLanguage),
-    defineWebPage({
-      "@id": webpageId,
-      "@type": resolvedPageType,
-      url: canonicalUrl,
-      name: fullTitle,
-      description,
-      author: { "@id": personId },
-      inLanguage,
-      isPartOf: {
-        "@id": websiteId,
-      },
-      ...(resolvedPageType === "ProfilePage" || resolvedPageType === "AboutPage"
-        ? { mainEntity: { "@id": personId } }
-        : {}),
-      keywords: [
-        "Samith Seu",
-        "Seu Samith",
-        "ស៊ឺ សាមីត",
-        "Web Developer",
-        "Vue.js",
-        "Nuxt.js",
-        "TypeScript",
-        "Tailwind CSS",
-        "personal website",
-        "developer portfolio",
-      ],
-      potentialAction: [
-        defineReadAction({
-          target: [canonicalUrl],
+    if (!isHomePage) {
+      graphNodes.push(
+        defineBreadcrumb({
+          "@id": breadcrumbId,
+          itemListElement: [
+            { name: "Home", item: `${siteUrl}/` },
+            { name: title, item: canonicalUrl },
+          ],
         }),
-      ],
-    }),
-    defineBreadcrumb({
-      "@id": breadcrumbId,
-      itemListElement: [
-        { name: "Home", item: `${siteUrl}/` },
-        ...(route.path !== "/" ? [{ name: title, item: canonicalUrl }] : []),
-      ],
-    }),
-  ] as any);
+      );
+    }
 
-  const rawOgImage = ogImageUrl;
-  const resolvedOgImageUrl = rawOgImage
-    ? rawOgImage.startsWith("http")
-      ? rawOgImage
-      : `${siteUrl}${rawOgImage}`
+    useSchemaOrg(graphNodes);
+  }
+
+  const resolvedOgImageUrl = ogImageUrl
+    ? ogImageUrl.startsWith("http")
+      ? ogImageUrl
+      : `${siteUrl}${ogImageUrl.startsWith("/") ? "" : "/"}${ogImageUrl}`
     : undefined;
+
+  const ogAlt = `${fullTitle} — ${description}`;
+
+  useHead({
+    link: [{ rel: "canonical", href: canonicalUrl }],
+    meta: [
+      {
+        name: "theme-color",
+        media: "(prefers-color-scheme: light)",
+        content: "#ffffff",
+      },
+      {
+        name: "theme-color",
+        media: "(prefers-color-scheme: dark)",
+        content: "#161616",
+      },
+    ],
+  });
 
   useSeoMeta({
     title: fullTitle,
-    titleTemplate: "%s",
     description,
+    author: "Samith Seu",
     ogSiteName: "Samith Seu",
     ogTitle: fullTitle,
     ogDescription: description,
-    ogType: "website",
-    ...(resolvedOgImageUrl ? { ogImage: resolvedOgImageUrl } : {}),
+    ogUrl: canonicalUrl,
+    ogLocale: "en_US",
+    ogType: isHomePage ? "profile" : "website",
+    ...(isHomePage
+      ? {
+          profileFirstName: "Samith",
+          profileLastName: "Seu",
+          profileUsername: "samithseu",
+        }
+      : {}),
+    twitterCard: "summary_large_image",
+    twitterTitle: fullTitle,
+    twitterDescription: description,
+    twitterSite: "@seumith",
+    twitterCreator: "@seumith",
+    ...(resolvedOgImageUrl
+      ? {
+          ogImage: resolvedOgImageUrl,
+          ogImageWidth: 1200,
+          ogImageHeight: 630,
+          ogImageType: "image/png",
+          ogImageAlt: ogAlt,
+          twitterImage: resolvedOgImageUrl,
+          twitterImageAlt: ogAlt,
+        }
+      : {}),
   });
 
-  if (ogImage) {
-    defineOgImage("EachPage.takumi", {
-      headline: ogHeadline,
-      title: fullTitle,
-      desc: description,
-      v: (config.public.ogVersion as string) || "v1",
-      fontFamily: "Geist Mono",
-    });
+  if (ogImage && !resolvedOgImageUrl) {
+    defineOgImage(
+      "EachPage.takumi",
+      {
+        headline: ogHeadline,
+        title: fullTitle,
+        desc: description,
+      },
+      {
+        width: 1200,
+        height: 630,
+        alt: ogAlt,
+      },
+    );
   }
 };

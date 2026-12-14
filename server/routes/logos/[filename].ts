@@ -6,57 +6,41 @@ const normalizeHexColor = (color: unknown): string | null => {
   if (typeof raw !== "string") return null;
 
   let hex = raw.replace(/^#/, "").trim().toLowerCase();
-  if (/^[0-9a-f]{3}$/.test(hex)) {
-    if (hex[0] && hex[1] && hex[2]) {
-      hex = hex[0] + hex[0] + hex[1] + hex[1] + hex[2] + hex[2];
-    }
+  if (/^[0-9a-f]{3}$/.test(hex) && hex[0] && hex[1] && hex[2]) {
+    hex = hex[0] + hex[0] + hex[1] + hex[1] + hex[2] + hex[2];
   }
   return /^[0-9a-f]{6}$/.test(hex) ? hex : null;
 };
 
-export default defineCachedEventHandler(
-  async (event) => {
-    const filename = getRouterParam(event, "filename");
-    if (
-      !filename ||
-      !FILENAME_REGEX.test(filename) ||
-      filename.includes("..")
-    ) {
-      throw createError({
-        statusCode: 400,
-        statusMessage: "Invalid or missing SVG filename.",
-      });
-    }
+export default defineEventHandler(async (event) => {
+  const filename = getRouterParam(event, "filename");
+  if (!filename || !FILENAME_REGEX.test(filename) || filename.includes("..")) {
+    throw createError({
+      statusCode: 400,
+      statusMessage: "Invalid or missing SVG filename.",
+    });
+  }
 
-    const svgContent = await getStoredSVG(filename);
-    if (!svgContent) {
-      throw createError({
-        statusCode: 404,
-        statusMessage: `SVG logo "${filename}" not found.`,
-      });
-    }
+  const svgContent = await getStoredSVG(filename);
+  if (!svgContent) {
+    throw createError({
+      statusCode: 404,
+      statusMessage: `SVG logo "${filename}" not found.`,
+    });
+  }
 
-    const hex = normalizeHexColor(getQuery(event).color);
-    const result = hex
-      ? svgContent.replace(/#[0-9a-fA-F]{6}\b/gi, `#${hex}`)
-      : svgContent;
+  const hex = normalizeHexColor(getQuery(event).color);
+  const result = hex
+    ? svgContent.replace(/#[0-9a-fA-F]{6}\b/g, `#${hex}`)
+    : svgContent;
 
-    setHeader(event, "Content-Type", "image/svg+xml; charset=utf-8");
-    setHeader(
-      event,
-      "Cache-Control",
-      "public, max-age=31536000, s-maxage=31536000, immutable",
-    );
+  setHeaders(event, {
+    "Content-Type": "image/svg+xml; charset=utf-8",
+    "Cache-Control":
+      "public, max-age=86400, s-maxage=604800, stale-while-revalidate=86400",
+    "X-Content-Type-Options": "nosniff",
+    "Content-Security-Policy": "default-src 'none'; sandbox",
+  });
 
-    return result;
-  },
-  {
-    maxAge: 60 * 60 * 24 * 30, // 30 days
-    staleMaxAge: 60 * 60 * 24 * 365, // 1 year
-    getKey: (event) => {
-      const filename = getRouterParam(event, "filename") || "";
-      const color = normalizeHexColor(getQuery(event).color) || "default";
-      return `logos:${filename}:${color}`;
-    },
-  },
-);
+  return result;
+});
