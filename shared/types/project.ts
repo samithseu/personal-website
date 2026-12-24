@@ -5,9 +5,14 @@ export type RawGitHubRepo = {
   fork: boolean;
   archived?: boolean;
   disabled?: boolean;
+  private?: boolean;
+  visibility?: string;
+  owner?: {
+    login?: string;
+  } | null;
   topics?: string[];
   homepage: string | null;
-  html_url: string;
+  html_url?: string | null;
   updated_at: string;
   language: string | null;
 };
@@ -19,6 +24,6 @@ export type ProjectItem = {
   tags: string[];
   liveUrl: string;
   isExternal: boolean;
-  sourceUrl: string;
+  sourceUrl: string | null;
   language: string | null;
 };
