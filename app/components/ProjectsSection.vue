@@ -1,59 +1,15 @@
 <script lang="ts" setup>
 import type { ProjectItem } from "#shared/types/project";
 
-const {
-  data: projects,
-  status,
-  error,
-  refresh: refreshProjects,
-} = await useFetch<ProjectItem[]>("/api/projects", {
+const { data: projects } = await useFetch<ProjectItem[]>("/api/projects", {
   key: "github-projects-list",
-  dedupe: "defer",
   deep: false,
   default: (): ProjectItem[] => [],
-  getCachedData(key, nuxtApp, ctx) {
-    // Bypass prerendered cache on explicit refresh while preserving payload during delayed hydration
-    if (ctx.cause === "refresh:manual" || ctx.cause === "refresh:hook") {
-      return undefined;
-    }
-    return nuxtApp.payload.data[key] ?? nuxtApp.static.data[key];
-  },
 });
 
 if (import.meta.server && projects.value.length > 0) {
   useSchemaOrg([createProjectsSchemaNode(projects.value, getSiteUrl())]);
 }
-
-// SWR client revalidation: fetch fresh GitHub repositories on idle mount and tab return (60s throttle)
-let lastProjectsFetch = 0;
-async function safeRefreshProjects() {
-  if (typeof navigator !== "undefined" && !navigator.onLine) {
-    return;
-  }
-  const now = Date.now();
-  if (now - lastProjectsFetch < 60_000) {
-    return;
-  }
-  await refreshProjects();
-  if (!error.value) {
-    lastProjectsFetch = Date.now();
-  }
-}
-
-const handleVisibilityChange = () => {
-  if (document.visibilityState === "visible") {
-    void safeRefreshProjects();
-  }
-};
-
-onMounted(() => {
-  void safeRefreshProjects();
-  document.addEventListener("visibilitychange", handleVisibilityChange);
-});
-
-onUnmounted(() => {
-  document.removeEventListener("visibilitychange", handleVisibilityChange);
-});
 </script>
 
 <template>
@@ -74,31 +30,8 @@ onUnmounted(() => {
       </span>
     </div>
 
-    <!-- Loading skeleton when projects are pending and empty -->
-    <div
-      v-if="projects.length === 0 && status === 'pending'"
-      class="divide-y divide-line"
-      aria-busy="true"
-      aria-label="Loading projects"
-    >
-      <span class="sr-only" role="status">Loading projects...</span>
-      <div
-        v-for="i in 4"
-        :key="i"
-        class="py-5 first:pt-0 last:pb-0 space-y-2 animate-pulse"
-        aria-hidden="true"
-      >
-        <div class="flex items-baseline justify-between gap-4">
-          <div class="h-4 bg-fill rounded w-36" />
-          <div class="h-3 bg-fill rounded w-16" />
-        </div>
-        <div class="h-4 bg-fill/60 rounded w-full max-w-md" />
-        <div class="h-3 bg-fill/40 rounded w-28 pt-1" />
-      </div>
-    </div>
-
     <!-- Project list — crisp 1px hairline dividers -->
-    <div v-else-if="projects.length > 0" class="divide-y divide-line">
+    <div v-if="projects.length > 0" class="divide-y divide-line">
       <article
         v-for="project in projects"
         :key="project.id"
@@ -121,13 +54,13 @@ onUnmounted(() => {
                 >↗</span
               >
             </a>
-            <NuxtLink
+            <a
               v-else-if="project.liveUrl"
-              :to="project.liveUrl"
+              :href="project.liveUrl"
               class="prose-link inline-flex items-center gap-1"
             >
               <span>{{ project.title }}</span>
-            </NuxtLink>
+            </a>
             <span v-else>{{ project.title }}</span>
           </h3>
 
@@ -144,7 +77,10 @@ onUnmounted(() => {
           {{ project.description }}
         </p>
 
-        <div class="flex items-center gap-3 text-xs pt-1">
+        <div
+          v-if="project.liveUrl || project.sourceUrl"
+          class="flex items-center gap-3 text-xs pt-1"
+        >
           <a
             v-if="project.liveUrl && project.isExternal"
             :href="project.liveUrl"
@@ -157,14 +93,14 @@ onUnmounted(() => {
           >
             Live Demo
           </a>
-          <NuxtLink
+          <a
             v-else-if="project.liveUrl"
-            :to="project.liveUrl"
+            :href="project.liveUrl"
             :aria-label="'Live demo for ' + project.title"
             class="prose-link"
           >
             Live Demo
-          </NuxtLink>
+          </a>
           <span
             v-if="project.liveUrl && project.sourceUrl"
             class="text-muted-foreground"

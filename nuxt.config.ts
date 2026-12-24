@@ -44,9 +44,9 @@ export default defineNuxtConfig({
       },
     },
     "/": {
-      prerender: true,
       headers: {
         "cache-control": "public, max-age=0, must-revalidate",
+        "cdn-cache-control": "public, s-maxage=60, stale-while-revalidate=86400",
       },
     },
     "/about": { redirect: { to: "/#about", statusCode: 301 } },
@@ -75,6 +75,7 @@ export default defineNuxtConfig({
     "/favicon.svg": staticAssetRule,
     "/favicon.ico": staticAssetRule,
     "/apple-touch-icon.png": staticAssetRule,
+    "/og-image.png": staticAssetRule,
     "/sw.js": {
       headers: { "cache-control": "no-cache, must-revalidate" },
     },
@@ -130,10 +131,6 @@ export default defineNuxtConfig({
     ],
   },
   ogImage: {
-    zeroRuntime: true,
-    defaults: {
-      width: 1200,
-      height: 630,
-    },
+    enabled: false,
   },
 });

@@ -4,9 +4,6 @@ export interface SeoProps {
   title: string;
   description: string;
   noPrefix?: boolean;
-  ogTitle?: string;
-  ogHeadline?: string;
-  ogImage?: boolean;
   ogImageUrl?: string;
   pageType?: "WebPage" | "AboutPage" | "CollectionPage" | "ProfilePage";
 }
@@ -35,16 +32,26 @@ export function createProjectsSchemaNode(
     itemListElement: projects.map((project, index) => ({
       "@type": "ListItem",
       position: index + 1,
-      item: {
-        "@type": "SoftwareSourceCode",
-        name: project.title,
-        description: project.description || undefined,
-        url: project.isExternal ? project.liveUrl : `${siteUrl}/`,
-        codeRepository: project.sourceUrl || undefined,
-        programmingLanguage: project.language || undefined,
-        keywords: project.tags,
-        author: { "@id": personId },
-      },
+      item: project.sourceUrl
+        ? {
+            "@type": "SoftwareSourceCode",
+            name: project.title,
+            description: project.description || undefined,
+            url: project.isExternal ? project.liveUrl : `${siteUrl}/`,
+            codeRepository: project.sourceUrl,
+            programmingLanguage: project.language || undefined,
+            keywords: project.tags,
+            author: { "@id": personId },
+          }
+        : {
+            "@type": "WebApplication",
+            applicationCategory: "WebApplication",
+            name: project.title,
+            description: project.description || undefined,
+            url: project.isExternal ? project.liveUrl : `${siteUrl}/`,
+            keywords: project.tags,
+            author: { "@id": personId },
+          },
     })),
   });
 }
@@ -53,9 +60,6 @@ export const useSeo = ({
   title,
   description,
   noPrefix = false,
-  ogTitle,
-  ogHeadline = "Web Developer",
-  ogImage = true,
   ogImageUrl,
   pageType,
 }: SeoProps) => {
@@ -172,19 +176,4 @@ export const useSeo = ({
         }
       : {}),
   });
-
-  if (ogImage && !resolvedOgImageUrl) {
-    defineOgImage(
-      "EachPage.takumi",
-      {
-        headline: ogHeadline,
-        title: ogTitle || fullTitle,
-      },
-      {
-        width: 1200,
-        height: 630,
-        alt: ogAlt,
-      },
-    );
-  }
 };
