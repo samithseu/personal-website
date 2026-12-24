@@ -1,12 +1,14 @@
-import type { ProjectItem, RawGitHubRepo } from "#shared/types/project";
+import type { ProjectItem } from "#shared/types/project";
+import type { GitHubAuthMode } from "#shared/utils/github-projects";
 import {
-  GITHUB_REPOS_URL,
-  getGitHubHeaders,
+  fetchGitHubRepos,
   normalizeGitHubRepos,
 } from "#shared/utils/github-projects.mjs";
 
 type WarmRepoCache = {
-  etag: string;
+  etag: string | null;
+  authMode: GitHubAuthMode;
+  siteUrl: string;
   projects: ProjectItem[];
 };
 
@@ -28,53 +30,62 @@ async function getFallbackProjects(): Promise<ProjectItem[]> {
 
 export default defineEventHandler(async (event): Promise<ProjectItem[]> => {
   const { githubToken } = useRuntimeConfig(event);
+  const normalizedToken = typeof githubToken === "string" ? githubToken.trim() : "";
+  const authMode: GitHubAuthMode = normalizedToken ? "authenticated" : "public";
   const siteUrl = getSiteConfig(event).url || "https://samith.dev";
 
-  if (!githubToken && !warnedMissingToken) {
+  if (!normalizedToken && !warnedMissingToken) {
     warnedMissingToken = true;
     console.warn(
       "[api/projects] NUXT_GITHUB_TOKEN is unset; falling back to unauthenticated 60 req/hr GitHub rate limit.",
     );
   }
 
-  const headers = getGitHubHeaders(githubToken, "samithseu-portfolio");
-  if (warmCache?.etag && warmCache.projects.length > 0) {
-    headers["If-None-Match"] = warmCache.etag;
-  }
+  const hasMatchingWarmCache = Boolean(
+    warmCache &&
+      warmCache.authMode === authMode &&
+      warmCache.siteUrl === siteUrl &&
+      warmCache.projects.length > 0,
+  );
+  const matchingEtag =
+    hasMatchingWarmCache && warmCache?.etag ? warmCache.etag : undefined;
 
   let projects: ProjectItem[] = [];
   let isLiveSuccess = false;
 
-  try {
-    const response = await $fetch.raw<RawGitHubRepo[]>(GITHUB_REPOS_URL, {
-      headers,
-      timeout: 4500,
-      retry: 0,
-      ignoreResponseError: true,
-    });
+  const result = await fetchGitHubRepos({
+    token: normalizedToken,
+    userAgent: "samithseu-portfolio",
+    etag: matchingEtag,
+    timeoutMs: 4500,
+    maxPages: 5,
+  });
 
-    if (response.status === 200 && Array.isArray(response._data)) {
-      projects = normalizeGitHubRepos(response._data, siteUrl);
+  if (result.status === 200 && result.repos) {
+    const normalized = normalizeGitHubRepos(result.repos, siteUrl);
+    if (normalized.length > 0) {
+      projects = normalized;
       isLiveSuccess = true;
-      const newEtag = response.headers.get("etag");
-      if (newEtag && projects.length > 0) {
-        warmCache = { etag: newEtag, projects };
-      }
-    } else if (response.status === 304 && warmCache?.projects.length) {
-      projects = warmCache.projects;
-      isLiveSuccess = true;
+      warmCache = {
+        etag: result.etag,
+        authMode,
+        siteUrl,
+        projects: normalized,
+      };
     } else {
-      console.warn(
-        `[api/projects] GitHub API returned status ${response.status}`,
-      );
+      console.warn("[api/projects] GitHub API returned 0 matching projects");
     }
-  } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error);
-    console.warn("[api/projects] Failed to fetch GitHub repositories:", message);
+  } else if (result.status === 304 && hasMatchingWarmCache && warmCache) {
+    projects = warmCache.projects;
+    isLiveSuccess = true;
+  } else {
+    console.warn(
+      `[api/projects] GitHub API returned status ${result.status}${result.error ? `: ${result.error}` : ""}`,
+    );
   }
 
-  // If GitHub returned nothing or errored, try warm in-memory cache before build snapshot
-  if (projects.length === 0 && warmCache?.projects.length) {
+  // If GitHub returned nothing or errored, try matching warm in-memory cache before build snapshot
+  if (projects.length === 0 && hasMatchingWarmCache && warmCache) {
     projects = warmCache.projects;
   }
 

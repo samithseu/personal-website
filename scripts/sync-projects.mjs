@@ -3,8 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
-  GITHUB_REPOS_URL,
-  getGitHubHeaders,
+  fetchGitHubRepos,
   normalizeGitHubRepos,
 } from "../shared/utils/github-projects.mjs";
 
@@ -29,35 +28,30 @@ const githubToken =
   process.env.NUXT_GITHUB_TOKEN || process.env.GITHUB_TOKEN || "";
 const siteUrl = process.env.NUXT_PUBLIC_SITE_URL || "https://samith.dev";
 
-if (!githubToken) {
+if (!githubToken.trim()) {
   console.warn(
-    "[sync-projects] NUXT_GITHUB_TOKEN is unset; using unauthenticated GitHub API quota (60 req/hr).",
+    "[sync-projects] NUXT_GITHUB_TOKEN is unset; syncing public repos only (private repos require a fine-grained PAT with Metadata: Read-only).",
   );
 }
-
-const headers = getGitHubHeaders(githubToken, "samithseu-portfolio-sync");
 
 async function syncProjects() {
   console.log("[sync-projects] Starting GitHub repository sync...");
 
   try {
-    const response = await fetch(GITHUB_REPOS_URL, {
-      headers,
-      signal: AbortSignal.timeout(10000),
+    const result = await fetchGitHubRepos({
+      token: githubToken,
+      userAgent: "samithseu-portfolio-sync",
+      timeoutMs: 10000,
+      maxPages: 5,
     });
 
-    if (!response.ok) {
+    if (result.status !== 200 || !result.repos) {
       throw new Error(
-        `GitHub API returned status ${response.status} (${response.statusText})`,
+        result.error || `GitHub API returned status ${result.status}`,
       );
     }
 
-    const repos = await response.json();
-    if (!Array.isArray(repos)) {
-      throw new Error("GitHub API did not return an array of repositories");
-    }
-
-    const projects = normalizeGitHubRepos(repos, siteUrl);
+    const projects = normalizeGitHubRepos(result.repos, siteUrl);
 
     if (projects.length === 0) {
       console.warn(
@@ -73,7 +67,7 @@ async function syncProjects() {
       "utf8",
     );
     console.log(
-      `[sync-projects] Successfully synced ${projects.length} projects to ${path.relative(rootDir, outputPath)}`,
+      `[sync-projects] Successfully synced ${projects.length} projects (${result.authMode}) to ${path.relative(rootDir, outputPath)}`,
     );
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
