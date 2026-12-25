@@ -48,6 +48,7 @@ export function isAllowedVercelDeployHookUrl(value) {
   if (parsed.port !== "") return false;
   if (parsed.search !== "" || parsed.hash !== "") return false;
   if (!VERCEL_HOOK_PATH_RE.test(parsed.pathname)) return false;
+  if (parsed.toString() !== value) return false;
 
   return true;
 }
