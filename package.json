@@ -4,7 +4,6 @@
   "type": "module",
   "scripts": {
     "sync:projects": "node scripts/sync-projects.mjs",
-    "check:projects": "node scripts/check-projects-update.mjs",
     "build": "pnpm sync:projects && nuxt cleanup && nuxt build",
     "clean": "nuxt cleanup && rm -rf ./node_modules/.cache",
     "clean:all": "nuxt cleanup && rm -rf ./node_modules/ ./.output ./.vercel",
