@@ -307,3 +307,35 @@ export function normalizeGitHubRepos(rawRepos, siteUrl = "https://samith.dev") {
   valid.sort((a, b) => b.updatedAtMs - a.updatedAtMs || b.item.id - a.item.id);
   return valid.map((entry) => entry.item);
 }
+
+/**
+ * Compute a deterministic lowercase hex SHA-256 digest of normalized ProjectItem entries.
+ * Canonicalizes each item's fields in exact array order and ignores extra properties.
+ * @param {unknown} projects
+ * @returns {Promise<string>}
+ */
+export async function computeProjectsHash(projects) {
+  const list = Array.isArray(projects) ? projects : [];
+  const canonical = list.map((item) => {
+    if (!item || typeof item !== "object") {
+      return null;
+    }
+    const tags = Array.isArray(item.tags) ? item.tags : [];
+    return {
+      id: item.id,
+      title: item.title,
+      description: item.description,
+      tags: [...tags],
+      liveUrl: item.liveUrl,
+      isExternal: item.isExternal,
+      sourceUrl: item.sourceUrl,
+      language: item.language,
+    };
+  });
+
+  const encoded = new TextEncoder().encode(JSON.stringify(canonical));
+  const digest = await globalThis.crypto.subtle.digest("SHA-256", encoded);
+  return Array.from(new Uint8Array(digest), (byte) =>
+    byte.toString(16).padStart(2, "0"),
+  ).join("");
+}
