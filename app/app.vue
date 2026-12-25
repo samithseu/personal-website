@@ -22,7 +22,6 @@ useSeoMeta({
 
 <template>
   <div class="min-h-screen flex flex-col justify-between ui-sheet-dots">
-    <NuxtRouteAnnouncer />
     <a
       href="#main-content"
       class="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 ui-btn-secondary ui-btn-sm"
@@ -35,6 +34,6 @@ useSeoMeta({
     >
       <NuxtPage />
     </main>
-    <LazyFooter hydrate-never />
+    <Footer />
   </div>
 </template>

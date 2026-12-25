@@ -44,31 +44,6 @@ const ALL_CONTACTS: readonly ContactEntry[] = [
     external: true,
   },
 ];
-
-const copiedEmail = ref(false);
-let copyResetTimer: ReturnType<typeof setTimeout> | undefined;
-
-async function copyEmail() {
-  try {
-    await navigator.clipboard.writeText("contact@samith.dev");
-    copiedEmail.value = true;
-    if (copyResetTimer) {
-      clearTimeout(copyResetTimer);
-    }
-    copyResetTimer = setTimeout(() => {
-      copiedEmail.value = false;
-      copyResetTimer = undefined;
-    }, 2000);
-  } catch (err) {
-    console.error("Failed to copy email", err);
-  }
-}
-
-onUnmounted(() => {
-  if (copyResetTimer) {
-    clearTimeout(copyResetTimer);
-  }
-});
 </script>
 
 <template>
@@ -96,20 +71,14 @@ onUnmounted(() => {
             v-if="contact.name === 'Email'"
             class="inline-flex items-center justify-end min-w-44"
           >
-            <ClientOnly>
-              <a
-                :href="contact.link"
-                class="prose-link"
-                aria-label="Send email to contact@samith.dev"
-              >
-                {{ contact.label }}
-              </a>
-              <template #fallback>
-                <span class="prose-link select-all">
-                  {{ contact.label.replace("@", " [at] ") }}
-                </span>
-              </template>
-            </ClientOnly>
+            <a
+              data-email-link
+              data-email-user="contact"
+              data-email-host="samith.dev"
+              class="prose-link select-all"
+            >
+              contact [at] samith.dev
+            </a>
           </div>
           <a
             v-else
@@ -133,16 +102,19 @@ onUnmounted(() => {
           <button
             v-if="contact.name === 'Email'"
             type="button"
+            data-copy-email
             aria-label="Copy email address to clipboard"
-            class="ui-btn-secondary ui-btn-sm font-mono min-w-14 text-center"
-            :class="copiedEmail ? 'text-success-ink border-success' : ''"
-            @click="copyEmail"
+            class="ui-btn-secondary ui-btn-sm font-mono min-w-14 text-center data-[copied=true]:text-success-ink data-[copied=true]:border-success"
           >
-            {{ copiedEmail ? "copied!" : "copy" }}
+            copy
           </button>
-          <span class="sr-only" role="status" aria-live="polite">
-            {{ copiedEmail ? "Email address copied to clipboard" : "" }}
-          </span>
+          <span
+            v-if="contact.name === 'Email'"
+            data-copy-status
+            class="sr-only"
+            role="status"
+            aria-live="polite"
+          ></span>
         </div>
       </li>
     </ul>

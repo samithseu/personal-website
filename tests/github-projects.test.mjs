@@ -3,7 +3,6 @@ import { describe, it } from "node:test";
 import {
   GITHUB_AUTH_REPOS_URL,
   GITHUB_PUBLIC_REPOS_URL,
-  computeProjectsHash,
   fetchGitHubRepos,
   getGitHubHeaders,
   getGitHubReposUrl,
@@ -302,77 +301,5 @@ describe("fetchGitHubRepos", () => {
     assert.equal(result.repos, null);
     assert.equal(result.etag, null);
     assert.equal(result.error, "network down");
-  });
-});
-
-describe("computeProjectsHash", () => {
-  const baseProject = {
-    id: 1,
-    title: "demo-app",
-    description: "Demo description",
-    tags: ["vue", "nuxt"],
-    liveUrl: "https://demo.samith.dev",
-    isExternal: true,
-    sourceUrl: "https://github.com/samithseu/demo-app",
-    language: "TypeScript",
-  };
-
-  it("returns a 64-character lowercase hex SHA-256 digest", async () => {
-    const hash = await computeProjectsHash([baseProject]);
-    assert.match(hash, /^[a-f0-9]{64}$/);
-  });
-
-  it("is deterministic across object key order and ignores extra properties", async () => {
-    const reorderedWithExtra = {
-      extra: "ignored",
-      language: baseProject.language,
-      sourceUrl: baseProject.sourceUrl,
-      isExternal: baseProject.isExternal,
-      liveUrl: baseProject.liveUrl,
-      tags: [...baseProject.tags],
-      description: baseProject.description,
-      title: baseProject.title,
-      id: baseProject.id,
-    };
-
-    const h1 = await computeProjectsHash([baseProject]);
-    const h2 = await computeProjectsHash([reorderedWithExtra]);
-    assert.equal(h1, h2);
-  });
-
-  it("changes when any ProjectItem field or array order changes", async () => {
-    const baseHash = await computeProjectsHash([baseProject]);
-    const mutations = [
-      { ...baseProject, id: 2 },
-      { ...baseProject, title: "other-app" },
-      { ...baseProject, description: "Updated description" },
-      { ...baseProject, tags: ["nuxt", "vue"] },
-      { ...baseProject, liveUrl: "https://other.samith.dev" },
-      { ...baseProject, isExternal: false },
-      { ...baseProject, sourceUrl: null },
-      { ...baseProject, language: "JavaScript" },
-    ];
-
-    for (const mutated of mutations) {
-      assert.notEqual(await computeProjectsHash([mutated]), baseHash);
-    }
-
-    const second = { ...baseProject, id: 99, title: "second-app" };
-    assert.notEqual(
-      await computeProjectsHash([baseProject, second]),
-      await computeProjectsHash([second, baseProject]),
-    );
-  });
-
-  it("handles empty, non-array, null elements, and non-array tags defensively", async () => {
-    const emptyHash = await computeProjectsHash([]);
-    assert.equal(await computeProjectsHash(null), emptyHash);
-    assert.equal(await computeProjectsHash(undefined), emptyHash);
-    assert.equal(await computeProjectsHash("not-an-array"), emptyHash);
-
-    const withNulls = await computeProjectsHash([null, { ...baseProject, tags: "invalid" }]);
-    const normalizedNulls = await computeProjectsHash([null, { ...baseProject, tags: [] }]);
-    assert.match(withNulls, /^[a-f0-9]{64}$/);
-    assert.equal(withNulls, normalizedNulls);
   });
 });

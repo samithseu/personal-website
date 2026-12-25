@@ -18,17 +18,57 @@ type FetchProjectsOutcome = {
 };
 
 let warmCache: WarmRepoCache | null = null;
-let prerenderProjectsCache: ProjectItem[] | null = null;
+let snapshotCache: ProjectItem[] | null = null;
 let warnedMissingToken = false;
 
 const inFlightFetches = new Map<string, Promise<FetchProjectsOutcome>>();
 
-function applyResponseHeaders(event: Parameters<typeof setHeaders>[0], isLiveSuccess: boolean) {
+function parseProjectsPayload(raw: unknown): ProjectItem[] {
+  if (Array.isArray(raw)) {
+    return raw as ProjectItem[];
+  }
+  const text =
+    typeof raw === "string"
+      ? raw
+      : raw instanceof Uint8Array || ArrayBuffer.isView(raw)
+        ? new TextDecoder().decode(raw)
+        : null;
+  if (!text) {
+    return [];
+  }
+  try {
+    const parsed: unknown = JSON.parse(text);
+    return Array.isArray(parsed) ? (parsed as ProjectItem[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+async function loadProjectsSnapshot(): Promise<ProjectItem[]> {
+  if (!import.meta.dev && snapshotCache) {
+    return snapshotCache;
+  }
+  try {
+    const raw = await useStorage("assets:server").getItem("projects.json");
+    const projects = parseProjectsPayload(raw);
+    if (!import.meta.dev && projects.length > 0) {
+      snapshotCache = projects;
+    }
+    return projects;
+  } catch {
+    return [];
+  }
+}
+
+function applyResponseHeaders(
+  event: Parameters<typeof setHeaders>[0],
+  isLiveSuccess: boolean,
+) {
   setHeaders(
     event,
     isLiveSuccess
       ? {
-          "Cache-Control": "public, max-age=0, must-revalidate",
+          "Cache-Control": "public, max-age=60",
           "CDN-Cache-Control": "public, s-maxage=60, stale-while-revalidate=300",
           "X-Robots-Tag": "noindex, nofollow",
         }
@@ -95,7 +135,7 @@ async function resolveRuntimeProjects(
   }
 
   if (projects.length === 0) {
-    projects = await readProjectsSnapshot();
+    projects = await loadProjectsSnapshot();
   }
 
   return { projects, isLiveSuccess };
@@ -103,19 +143,10 @@ async function resolveRuntimeProjects(
 
 export default defineEventHandler(async (event): Promise<ProjectItem[]> => {
   if (import.meta.prerender) {
-    if (prerenderProjectsCache) {
-      setHeaders(event, {
-        "Cache-Control": "public, max-age=0, must-revalidate",
-        "X-Robots-Tag": "noindex, nofollow",
-      });
-      return prerenderProjectsCache;
-    }
-
-    const snapshot = await readProjectsSnapshot();
+    const snapshot = await loadProjectsSnapshot();
     if (snapshot.length > 0) {
-      prerenderProjectsCache = snapshot;
       setHeaders(event, {
-        "Cache-Control": "public, max-age=0, must-revalidate",
+        "Cache-Control": "public, max-age=60",
         "X-Robots-Tag": "noindex, nofollow",
       });
       return snapshot;
@@ -148,9 +179,8 @@ export default defineEventHandler(async (event): Promise<ProjectItem[]> => {
   const { projects, isLiveSuccess } = await pending;
 
   if (import.meta.prerender) {
-    prerenderProjectsCache = projects;
     setHeaders(event, {
-      "Cache-Control": "public, max-age=0, must-revalidate",
+      "Cache-Control": "public, max-age=60",
       "X-Robots-Tag": "noindex, nofollow",
     });
     return projects;

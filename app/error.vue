@@ -20,8 +20,6 @@ useSeoMeta({
   description: () => statusMessage.value,
   robots: "noindex, nofollow",
 });
-
-const handleClearError = () => clearError({ redirect: "/" });
 </script>
 
 <template>
@@ -36,13 +34,9 @@ const handleClearError = () => clearError({ redirect: "/" });
         {{ statusMessage }}
       </h1>
       <div class="pt-4 flex justify-center">
-        <button
-          type="button"
-          class="ui-btn-secondary"
-          @click="handleClearError"
-        >
+        <a href="/" class="ui-btn-secondary">
           <span aria-hidden="true">←</span> Return to home
-        </button>
+        </a>
       </div>
     </div>
   </main>

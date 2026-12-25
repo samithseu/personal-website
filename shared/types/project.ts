@@ -27,8 +27,3 @@ export type ProjectItem = {
   sourceUrl: string | null;
   language: string | null;
 };
-
-export type ProjectsHashPayload = {
-  hash: string;
-  count: number;
-};

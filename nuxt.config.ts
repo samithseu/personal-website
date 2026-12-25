@@ -12,6 +12,7 @@ export default defineNuxtConfig({
   css: ["~/assets/css/main.css"],
   features: {
     inlineStyles: true,
+    noScripts: "production",
   },
   nitro: {
     preset: process.env.NITRO_PRESET || "vercel",
@@ -22,7 +23,7 @@ export default defineNuxtConfig({
     },
     prerender: {
       crawlLinks: false,
-      routes: ["/", "/robots.txt", "/projects-hash.json"],
+      routes: ["/", "/robots.txt"],
     },
     serverAssets: [
       {
@@ -47,20 +48,11 @@ export default defineNuxtConfig({
     "/": {
       prerender: true,
       headers: {
-        "cache-control": "public, max-age=0, must-revalidate",
+        "cache-control": "public, max-age=60, stale-while-revalidate=300",
       },
     },
     "/robots.txt": {
       prerender: true,
-    },
-    "/projects-hash.json": {
-      prerender: true,
-      robots: false,
-      headers: {
-        "content-type": "application/json; charset=utf-8",
-        "cache-control": "public, max-age=0, must-revalidate",
-        "x-robots-tag": "noindex, nofollow",
-      },
     },
     "/about": { redirect: { to: "/#about", statusCode: 301 } },
     "/projects": { redirect: { to: "/#projects", statusCode: 301 } },
@@ -92,9 +84,6 @@ export default defineNuxtConfig({
     "/sw.js": {
       headers: { "cache-control": "no-cache, must-revalidate" },
     },
-    "/_nuxt/builds/latest.json": {
-      headers: { "cache-control": "no-cache, must-revalidate" },
-    },
 
     "/llm.txt": { redirect: { to: "/llms.txt", statusCode: 301 } },
 
@@ -105,14 +94,11 @@ export default defineNuxtConfig({
     "/telegram": { redirect: "https://t.me/samithseu" },
   },
   experimental: {
-    emitRouteChunkError: "automatic-immediate",
     viewTransition: true,
     routeTypedFetch: true,
     early404: true,
     prerenderErrorPages: true,
-    stripNeverHydratedData: true,
-    extractAsyncDataHandlers: true,
-    checkOutdatedBuildInterval: 5 * 60 * 1000,
+    payloadExtraction: false,
   },
   app: { head: { titleTemplate: "%s" } },
   site: {
@@ -137,7 +123,7 @@ export default defineNuxtConfig({
         styles: ["normal"],
         weights: ["400 600"],
         subsets: ["latin"],
-        preload: false,
+        preload: true,
         global: true,
         display: "swap",
       },

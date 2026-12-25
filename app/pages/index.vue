@@ -1,4 +1,6 @@
 <script lang="ts" setup>
+import { buildHomeEnhanceScript } from "#shared/utils/home-enhance";
+
 useSeo({
   title: "Samith Seu — Web Developer",
   ogImageUrl: "/og-image.png",
@@ -6,15 +8,25 @@ useSeo({
     "Web Developer specializing in crafting responsive, performant, and user-friendly web interfaces.",
   noPrefix: true,
 });
+
+useServerHead({
+  script: [
+    {
+      key: "home-enhance",
+      innerHTML: buildHomeEnhanceScript(),
+      tagPosition: "bodyClose",
+    },
+  ],
+});
 </script>
 
 <template>
   <div class="space-y-16 sm:space-y-20">
-    <LazyHeader hydrate-never />
-    <LazyAboutSection hydrate-never />
-    <LazyProjectsSection hydrate-never />
-    <LazySkillsSection hydrate-never />
-    <LazyCredentialsSection hydrate-never />
-    <LazyContactSection hydrate-on-visible />
+    <Header />
+    <AboutSection />
+    <ProjectsSection />
+    <SkillsSection />
+    <CredentialsSection />
+    <ContactSection />
   </div>
 </template>
