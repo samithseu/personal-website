@@ -55,3 +55,7 @@ export declare function normalizeGitHubRepos(
   rawRepos: RawGitHubRepo[] | unknown,
   siteUrl?: string,
 ): ProjectItem[];
+
+export declare function computeProjectsHash(
+  projects: readonly ProjectItem[],
+): Promise<string>;
