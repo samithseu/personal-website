@@ -21,7 +21,8 @@ export default defineNuxtConfig({
       },
     },
     prerender: {
-      crawlLinks: true,
+      crawlLinks: false,
+      routes: ["/", "/robots.txt", "/projects-hash.json"],
     },
     serverAssets: [
       {
@@ -44,9 +45,21 @@ export default defineNuxtConfig({
       },
     },
     "/": {
+      prerender: true,
       headers: {
         "cache-control": "public, max-age=0, must-revalidate",
-        "cdn-cache-control": "public, s-maxage=60, stale-while-revalidate=86400",
+      },
+    },
+    "/robots.txt": {
+      prerender: true,
+    },
+    "/projects-hash.json": {
+      prerender: true,
+      robots: false,
+      headers: {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "public, max-age=0, must-revalidate",
+        "x-robots-tag": "noindex, nofollow",
       },
     },
     "/about": { redirect: { to: "/#about", statusCode: 301 } },

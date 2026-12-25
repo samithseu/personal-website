@@ -12,35 +12,39 @@ type WarmRepoCache = {
   projects: ProjectItem[];
 };
 
+type FetchProjectsOutcome = {
+  projects: ProjectItem[];
+  isLiveSuccess: boolean;
+};
+
 let warmCache: WarmRepoCache | null = null;
+let prerenderProjectsCache: ProjectItem[] | null = null;
 let warnedMissingToken = false;
 
-async function getFallbackProjects(): Promise<ProjectItem[]> {
-  try {
-    const raw = await useStorage("assets:server").getItem("projects.json");
-    if (raw) {
-      const parsed = typeof raw === "string" ? JSON.parse(raw) : raw;
-      return Array.isArray(parsed) ? (parsed as ProjectItem[]) : [];
-    }
-  } catch {
-    // Ignore storage lookup error and return empty array
-  }
-  return [];
+const inFlightFetches = new Map<string, Promise<FetchProjectsOutcome>>();
+
+function applyResponseHeaders(event: Parameters<typeof setHeaders>[0], isLiveSuccess: boolean) {
+  setHeaders(
+    event,
+    isLiveSuccess
+      ? {
+          "Cache-Control": "public, max-age=0, must-revalidate",
+          "CDN-Cache-Control": "public, s-maxage=60, stale-while-revalidate=300",
+          "X-Robots-Tag": "noindex, nofollow",
+        }
+      : {
+          "Cache-Control": "no-cache",
+          "CDN-Cache-Control": "public, s-maxage=30",
+          "X-Robots-Tag": "noindex, nofollow",
+        },
+  );
 }
 
-export default defineEventHandler(async (event): Promise<ProjectItem[]> => {
-  const { githubToken } = useRuntimeConfig(event);
-  const normalizedToken = typeof githubToken === "string" ? githubToken.trim() : "";
-  const authMode: GitHubAuthMode = normalizedToken ? "authenticated" : "public";
-  const siteUrl = getSiteConfig(event).url || "https://samith.dev";
-
-  if (!normalizedToken && !warnedMissingToken) {
-    warnedMissingToken = true;
-    console.warn(
-      "[api/projects] NUXT_GITHUB_TOKEN is unset; falling back to unauthenticated 60 req/hr GitHub rate limit.",
-    );
-  }
-
+async function resolveRuntimeProjects(
+  normalizedToken: string,
+  authMode: GitHubAuthMode,
+  siteUrl: string,
+): Promise<FetchProjectsOutcome> {
   const hasMatchingWarmCache = Boolean(
     warmCache &&
       warmCache.authMode === authMode &&
@@ -76,6 +80,7 @@ export default defineEventHandler(async (event): Promise<ProjectItem[]> => {
       console.warn("[api/projects] GitHub API returned 0 matching projects");
     }
   } else if (result.status === 304 && hasMatchingWarmCache && warmCache) {
+    warmCache.etag = result.etag ?? warmCache.etag;
     projects = warmCache.projects;
     isLiveSuccess = true;
   } else {
@@ -90,23 +95,67 @@ export default defineEventHandler(async (event): Promise<ProjectItem[]> => {
   }
 
   if (projects.length === 0) {
-    projects = await getFallbackProjects();
+    projects = await readProjectsSnapshot();
   }
 
-  setHeaders(
-    event,
-    isLiveSuccess
-      ? {
-          "Cache-Control": "public, max-age=0, must-revalidate",
-          "CDN-Cache-Control": "public, s-maxage=60, stale-while-revalidate=300",
-          "X-Robots-Tag": "noindex, nofollow",
-        }
-      : {
-          "Cache-Control": "no-cache",
-          "CDN-Cache-Control": "public, s-maxage=30",
-          "X-Robots-Tag": "noindex, nofollow",
-        },
-  );
+  return { projects, isLiveSuccess };
+}
 
+export default defineEventHandler(async (event): Promise<ProjectItem[]> => {
+  if (import.meta.prerender) {
+    if (prerenderProjectsCache) {
+      setHeaders(event, {
+        "Cache-Control": "public, max-age=0, must-revalidate",
+        "X-Robots-Tag": "noindex, nofollow",
+      });
+      return prerenderProjectsCache;
+    }
+
+    const snapshot = await readProjectsSnapshot();
+    if (snapshot.length > 0) {
+      prerenderProjectsCache = snapshot;
+      setHeaders(event, {
+        "Cache-Control": "public, max-age=0, must-revalidate",
+        "X-Robots-Tag": "noindex, nofollow",
+      });
+      return snapshot;
+    }
+  }
+
+  const { githubToken } = useRuntimeConfig(event);
+  const normalizedToken = typeof githubToken === "string" ? githubToken.trim() : "";
+  const authMode: GitHubAuthMode = normalizedToken ? "authenticated" : "public";
+  const siteUrl = getSiteConfig(event).url || "https://samith.dev";
+
+  if (!normalizedToken && !warnedMissingToken) {
+    warnedMissingToken = true;
+    console.warn(
+      "[api/projects] NUXT_GITHUB_TOKEN is unset; falling back to unauthenticated 60 req/hr GitHub rate limit.",
+    );
+  }
+
+  const cacheKey = `${authMode}:${siteUrl}`;
+  let pending = inFlightFetches.get(cacheKey);
+  if (!pending) {
+    pending = resolveRuntimeProjects(normalizedToken, authMode, siteUrl).finally(
+      () => {
+        inFlightFetches.delete(cacheKey);
+      },
+    );
+    inFlightFetches.set(cacheKey, pending);
+  }
+
+  const { projects, isLiveSuccess } = await pending;
+
+  if (import.meta.prerender) {
+    prerenderProjectsCache = projects;
+    setHeaders(event, {
+      "Cache-Control": "public, max-age=0, must-revalidate",
+      "X-Robots-Tag": "noindex, nofollow",
+    });
+    return projects;
+  }
+
+  applyResponseHeaders(event, isLiveSuccess);
   return projects;
 });

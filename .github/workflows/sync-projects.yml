@@ -1,0 +1,41 @@
+name: Sync Projects
+
+on:
+  schedule:
+    - cron: "0 * * * *"
+  workflow_dispatch:
+    inputs:
+      force_deploy:
+        description: "Force a Vercel redeploy even if project hash matches"
+        type: boolean
+        default: false
+
+concurrency:
+  group: sync-projects
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  sync:
+    name: Check project updates
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout checker scripts
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          sparse-checkout-cone-mode: true
+          sparse-checkout: |
+            shared
+            scripts
+
+      - name: Check project diff and trigger deploy if needed
+        env:
+          NUXT_GITHUB_TOKEN: ${{ secrets.NUXT_GITHUB_TOKEN }}
+          VERCEL_DEPLOY_HOOK_URL: ${{ secrets.VERCEL_DEPLOY_HOOK_URL }}
+          NUXT_PUBLIC_SITE_URL: ${{ vars.NUXT_PUBLIC_SITE_URL || 'https://samith.dev' }}
+          FORCE_DEPLOY: ${{ inputs.force_deploy && 'true' || 'false' }}
+        run: node scripts/check-projects-update.mjs
