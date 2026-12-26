@@ -7,7 +7,7 @@ const projects: readonly ProjectItem[] = projectsData;
 const SKILLS: readonly [string, string][] = [
   ["Frontend", "Vue.js, Nuxt 4, React, TypeScript, Tailwind CSS, HTML5 / CSS3"],
   ["Backend & DB", "Node.js, Laravel (PHP), REST APIs, PostgreSQL, Supabase"],
-  ["Platforms", "Git, GitHub, Docker, Vercel, Cloudflare, Figma"],
+  ["Platforms & Tools", "Cloudflare, Vercel, Figma, Git, GitHub, Docker"],
 ];
 
 useSeo(projects);
