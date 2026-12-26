@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "sync:projects": "node scripts/sync-projects.mjs",
+    "check:projects": "node scripts/check-projects-update.mjs",
     "build": "pnpm sync:projects && nuxt cleanup && nuxt build",
     "clean": "nuxt cleanup && rm -rf ./node_modules/.cache",
     "clean:all": "nuxt cleanup && rm -rf ./node_modules/ ./.output ./.vercel",
@@ -12,8 +13,6 @@
     "generate": "pnpm sync:projects && nuxt generate",
     "preview": "pnpm sync:projects && NITRO_PRESET=node-server nuxt build && node .output/server/index.mjs",
     "preview:vercel": "vercel deploy --prebuilt",
-    "og:image": "node scripts/generate-og-image.mjs",
-    "pwa:icons": "node scripts/generate-pwa-icons.mjs",
     "test": "node --test tests/*.test.mjs",
     "typecheck": "nuxt typecheck",
     "postinstall": "nuxt prepare"
@@ -26,9 +25,6 @@
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.5",
-    "@takumi-rs/core": "^2.23.2",
-    "nuxtseo-devtools-host": "^1.0.4",
-    "sharp": "^0.35.6",
     "tailwindcss": "^4.3.5",
     "vue-tsc": "^3.4.1"
   },

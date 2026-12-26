@@ -1,17 +1,11 @@
-// Self-destroying Service Worker kill-switch: clears legacy Workbox caches and unregisters itself.
-self.addEventListener("install", () => {
-  self.skipWaiting();
-});
-
-self.addEventListener("activate", (event) => {
-  event.waitUntil(
+// Self-destroying Service Worker kill-switch: clears legacy caches and unregisters.
+self.addEventListener("install", () => self.skipWaiting());
+self.addEventListener("activate", (e) => {
+  e.waitUntil(
     (async () => {
       try {
-        const cacheNames = await caches.keys();
-        await Promise.all(cacheNames.map((name) => caches.delete(name)));
-      } catch {
-        // Ignore CacheStorage cleanup errors
-      }
+        await Promise.all((await caches.keys()).map((k) => caches.delete(k)));
+      } catch {}
       await self.clients.claim();
       await self.registration.unregister();
     })(),

@@ -1,128 +1,56 @@
 name: Success deployment status notifier
-
-on:
-  deployment_status:
+on: deployment_status
 
 jobs:
   notify:
-    name: Notify Telegram
     if: github.event.deployment_status.state == 'success'
     runs-on: ubuntu-latest
     permissions:
       contents: read
     steps:
-      - name: Prepare deployment notification
-        id: notify_data
+      - id: d
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          RAW_REF="${{ github.event.deployment.ref }}"
           RAW_SHA="${{ github.event.deployment.sha || github.sha }}"
-          SHORT_SHA="${RAW_SHA:0:7}"
           ENV_NAME="${{ github.event.deployment.environment || github.event.deployment_status.environment }}"
-
-          URL="${{ github.event.deployment_status.environment_url }}"
-          if [ -z "$URL" ]; then
-            URL="${{ github.event.deployment_status.target_url }}"
-          fi
-
-          # Detect branch: Vercel passes commit SHA as deployment ref, so inspect environment and commit branches
-          ENV_LOWER="$(echo "$ENV_NAME" | tr '[:upper:]' '[:lower:]')"
-          if [ "$ENV_LOWER" = "production" ]; then
-            BRANCH="main"
-            TITLE="🚀✅ Production Deployment"
-            URL="https://samith.dev"
+          URL="${{ github.event.deployment_status.environment_url || github.event.deployment_status.target_url }}"
+          if [ "$(echo "$ENV_NAME" | tr '[:upper:]' '[:lower:]')" = "production" ]; then
+            BRANCH="main"; TITLE="🚀✅ Production Deployment"; URL="https://samith.dev"
           else
-            BRANCH=""
-            if [ -n "$RAW_SHA" ]; then
-              BRANCH=$(gh api "/repos/${{ github.repository }}/commits/${RAW_SHA}/branches-where-head" --jq '.[].name' 2>/dev/null | grep -v '^main$' | head -n 1 || true)
-            fi
-            if [ -z "$BRANCH" ]; then
-              BRANCH="dev"
-            fi
-            TITLE="🧪✅ Preview Deployment ($BRANCH)"
+            BRANCH=$(gh api "/repos/${{ github.repository }}/commits/${RAW_SHA}/branches-where-head" --jq '.[].name' 2>/dev/null | grep -v '^main$' | head -n 1 || true)
+            BRANCH="${BRANCH:-dev}"; TITLE="🧪✅ Preview Deployment ($BRANCH)"
           fi
+          { echo "title=$TITLE"; echo "branch=$BRANCH"; echo "url=$URL"; echo "sha=$RAW_SHA"; echo "short_sha=${RAW_SHA:0:7}"; } >> "$GITHUB_OUTPUT"
 
-          echo "title=$TITLE" >> "$GITHUB_OUTPUT"
-          echo "branch=$BRANCH" >> "$GITHUB_OUTPUT"
-          echo "url=$URL" >> "$GITHUB_OUTPUT"
-          echo "short_sha=$SHORT_SHA" >> "$GITHUB_OUTPUT"
-          echo "sha=$RAW_SHA" >> "$GITHUB_OUTPUT"
-
-      - name: Send Telegram notification
-        env:
+      - env:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_TO: ${{ secrets.TELEGRAM_TO }}
-          TITLE: ${{ steps.notify_data.outputs.title }}
-          URL: ${{ steps.notify_data.outputs.url }}
-          BRANCH: ${{ steps.notify_data.outputs.branch }}
+          TITLE: ${{ steps.d.outputs.title }}
+          URL: ${{ steps.d.outputs.url }}
+          BRANCH: ${{ steps.d.outputs.branch }}
           REPO: ${{ github.repository }}
-          SHA: ${{ steps.notify_data.outputs.sha }}
-          SHORT_SHA: ${{ steps.notify_data.outputs.short_sha }}
+          SHA: ${{ steps.d.outputs.sha }}
+          SHORT_SHA: ${{ steps.d.outputs.short_sha }}
         run: |
-          node << 'EOF'
-          (async () => {
-            const token = process.env.TELEGRAM_TOKEN;
-            const chatId = process.env.TELEGRAM_TO;
-            const title = process.env.TITLE;
-            const url = process.env.URL;
-            const branch = process.env.BRANCH;
-            const repo = process.env.REPO;
-            const sha = process.env.SHA;
-            const shortSha = process.env.SHORT_SHA;
-
-            if (!token || !chatId) {
-              console.error('Error: TELEGRAM_TOKEN and TELEGRAM_TO secrets must be configured.');
-              process.exit(1);
-            }
-
-            const escapeHtml = (str) =>
-              String(str || '')
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;')
-                .replace(/'/g, '&apos;');
-
-            const repoUrl = `https://github.com/${repo}`;
-            const commitUrl = `https://github.com/${repo}/commit/${sha}`;
-
-            const htmlMessage = [
-              `<p><b>${escapeHtml(title)}</b></p>`,
-              '<p>',
-              `🔗 <b>Live URL:</b> <tg-button type="url" url="${escapeHtml(url)}">Check it out!</tg-button> <tg-button type="copy_text" text="${escapeHtml(url)}">URL</tg-button><br>`,
-              `🌿 <b>Branch:</b> <tg-button type="copy_text" text="${escapeHtml(branch)}">${escapeHtml(branch)}</tg-button><br>`,
-              `📦 <b>Repo:</b> <tg-button type="url" url="${escapeHtml(repoUrl)}">${escapeHtml(repo)}</tg-button><br>`,
-              `🔖 <b>Commit:</b> <tg-button type="url" url="${escapeHtml(commitUrl)}">${escapeHtml(shortSha)}</tg-button> <tg-button type="copy_text" text="${escapeHtml(shortSha)}">Short Hash</tg-button> <tg-button type="copy_text" text="${escapeHtml(sha)}">Full Hash</tg-button>`,
-              '</p>'
-            ].join('\n');
-
-            const payload = {
-              chat_id: chatId,
-              rich_message: {
-                html: htmlMessage,
-              },
-            };
-
-            const endpoint = `https://api.telegram.org/bot${token}/sendRichMessage`;
-
-            const res = await fetch(endpoint, {
-              method: 'POST',
-              headers: {
-                'Content-Type': 'application/json',
-              },
-              body: JSON.stringify(payload),
-            });
-
-            const data = await res.json();
-            if (!res.ok || !data.ok) {
-              console.error('Telegram API error:', JSON.stringify(data, null, 2));
-              process.exit(1);
-            }
-
-            console.log(`Telegram rich message sent successfully! Message ID: ${data.result?.message_id}`);
-          })().catch((err) => {
-            console.error('Unexpected error:', err);
-            process.exit(1);
-          });
-          EOF
+          node -e '
+          const { TELEGRAM_TOKEN: t, TELEGRAM_TO: id, TITLE, URL, BRANCH, REPO, SHA, SHORT_SHA } = process.env;
+          if (!t || !id) { console.error("Missing TELEGRAM_TOKEN or TELEGRAM_TO"); process.exit(1); }
+          const esc = (s) => String(s || "").replace(/[&<>"'\'']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'\''": "&apos;" }[c]));
+          const html = [
+            `<p><b>${esc(TITLE)}</b></p><p>`,
+            `🔗 <b>Live URL:</b> <tg-button type="url" url="${esc(URL)}">Check it out!</tg-button> <tg-button type="copy_text" text="${esc(URL)}">URL</tg-button><br>`,
+            `🌿 <b>Branch:</b> <tg-button type="copy_text" text="${esc(BRANCH)}">${esc(BRANCH)}</tg-button><br>`,
+            `📦 <b>Repo:</b> <tg-button type="url" url="https://github.com/${esc(REPO)}">${esc(REPO)}</tg-button><br>`,
+            `🔖 <b>Commit:</b> <tg-button type="url" url="https://github.com/${esc(REPO)}/commit/${esc(SHA)}">${esc(SHORT_SHA)}</tg-button> <tg-button type="copy_text" text="${esc(SHORT_SHA)}">Short Hash</tg-button> <tg-button type="copy_text" text="${esc(SHA)}">Full Hash</tg-button></p>`,
+          ].join("\n");
+          fetch(`https://api.telegram.org/bot${t}/sendRichMessage`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ chat_id: id, rich_message: { html } }),
+          }).then(async (r) => {
+            const d = await r.json();
+            if (!r.ok || !d.ok) { console.error("Telegram API error:", d); process.exit(1); }
+            console.log("Telegram sent:", d.result?.message_id);
+          }).catch((e) => { console.error(e); process.exit(1); });
+          '

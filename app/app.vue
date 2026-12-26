@@ -1,23 +1,5 @@
 <script lang="ts" setup>
-useHead({
-  htmlAttrs: { lang: "en" },
-  meta: [
-    { name: "viewport", content: "width=device-width, initial-scale=1.0" },
-    { name: "color-scheme", content: "dark light" },
-  ],
-  link: [
-    { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
-    { rel: "icon", type: "image/x-icon", href: "/favicon.ico" },
-    { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
-  ],
-});
-
-useSeoMeta({
-  charset: "utf-8",
-  title: "Samith Seu — Web Developer",
-  description:
-    "Web Developer specializing in crafting responsive, performant, and user-friendly web interfaces.",
-});
+const year = new Date().getFullYear();
 </script>
 
 <template>
@@ -28,12 +10,22 @@ useSeoMeta({
     >
       Skip to main content
     </a>
-    <main
-      id="main-content"
-      class="flex-1 w-full max-w-prefer mx-auto px-6 py-12 sm:py-20"
-    >
+    <main id="main-content" class="flex-1 w-full max-w-prefer mx-auto px-6 py-12 sm:py-20">
       <NuxtPage />
     </main>
-    <Footer />
+    <footer
+      class="w-full max-w-prefer mx-auto px-6 py-12 text-xs text-muted-foreground border-t border-line flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3"
+    >
+      <p>&copy; <time :datetime="String(year)">{{ year }}</time> Samith Seu</p>
+      <a
+        href="https://github.com/samithseu/personal-website"
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="View website source code on GitHub (opens in a new tab)"
+        class="prose-link"
+      >
+        Source
+      </a>
+    </footer>
   </div>
 </template>
