@@ -1,19 +1,17 @@
 <script lang="ts" setup>
-import { buildHomeEnhanceScript } from "#shared/utils/home-enhance";
+import projectsData from "#shared/data/projects.json";
+import type { ProjectItem } from "#shared/types/project";
+import { buildCopyScript } from "~/utils/copy-script";
 
-useSeo({
-  title: "Samith Seu — Web Developer",
-  ogImageUrl: "/og-image.png",
-  description:
-    "Web Developer specializing in crafting responsive, performant, and user-friendly web interfaces.",
-  noPrefix: true,
-});
+const projects: readonly ProjectItem[] = projectsData;
+
+useSeo(projects);
 
 useServerHead({
   script: [
     {
-      key: "home-enhance",
-      innerHTML: buildHomeEnhanceScript(),
+      key: "copy-email",
+      innerHTML: buildCopyScript(),
       tagPosition: "bodyClose",
     },
   ],
@@ -24,7 +22,7 @@ useServerHead({
   <div class="space-y-16 sm:space-y-20">
     <Header />
     <AboutSection />
-    <ProjectsSection />
+    <ProjectsSection :projects="projects" />
     <SkillsSection />
     <CredentialsSection />
     <ContactSection />
