@@ -34,12 +34,12 @@ jobs:
           SHORT_SHA: ${{ steps.d.outputs.short_sha }}
         run: |
           node -e '
-          const { TELEGRAM_TOKEN: t, TELEGRAM_TO: id, TITLE, URL, BRANCH, REPO, SHA, SHORT_SHA } = process.env;
+          const { TELEGRAM_TOKEN: t, TELEGRAM_TO: id, TITLE, URL: liveUrl, BRANCH, REPO, SHA, SHORT_SHA } = process.env;
           if (!t || !id) { console.error("Missing TELEGRAM_TOKEN or TELEGRAM_TO"); process.exit(1); }
           const esc = (s) => String(s || "").replace(/[&<>"'\'']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'\''": "&apos;" }[c]));
           const html = [
             `<p><b>${esc(TITLE)}</b></p><p>`,
-            `🔗 <b>Live URL:</b> <tg-button type="url" url="${esc(URL)}">Check it out!</tg-button> <tg-button type="copy_text" text="${esc(URL)}">URL</tg-button><br>`,
+            `🔗 <b>Live URL:</b> <tg-button type="url" url="${esc(liveUrl)}">Check it out!</tg-button> <tg-button type="copy_text" text="${esc(liveUrl)}">URL</tg-button><br>`,
             `🌿 <b>Branch:</b> <tg-button type="copy_text" text="${esc(BRANCH)}">${esc(BRANCH)}</tg-button><br>`,
             `📦 <b>Repo:</b> <tg-button type="url" url="https://github.com/${esc(REPO)}">${esc(REPO)}</tg-button><br>`,
             `🔖 <b>Commit:</b> <tg-button type="url" url="https://github.com/${esc(REPO)}/commit/${esc(SHA)}">${esc(SHORT_SHA)}</tg-button> <tg-button type="copy_text" text="${esc(SHORT_SHA)}">Short Hash</tg-button> <tg-button type="copy_text" text="${esc(SHA)}">Full Hash</tg-button></p>`,
